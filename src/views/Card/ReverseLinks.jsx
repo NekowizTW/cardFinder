@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import PropTypes from 'prop-types';
 
 import useOnReverseSearch from '../../hooks/useOnReverseSearch';
+import { SKILL_PARSER_URL } from '../../model/variables';
 
 const ReverseSearchButton = ({ label, sub, handler }) => (
   <button
@@ -18,7 +19,7 @@ const ReverseSearchButton = ({ label, sub, handler }) => (
     <div className="context">
       <b>{label}</b>
       <br />
-      {sub ? <span>{sub}</span> : null}
+      {sub ? <span style={{ fontSize: '0.9rem' }}>{sub}</span> : null}
     </div>
   </button>
 );
@@ -50,6 +51,11 @@ export default function ReverseLinks({
     searchEXASType,
   } = useOnReverseSearch(card);
 
+  const handleNavigateExternalFilter = () => {
+    const url = `${SKILL_PARSER_URL}?card=${card.id}`;
+    window.open(url, '_blank');
+  };
+
   return (
     <React.Fragment>
       <h4>搜索關聯卡片</h4>
@@ -61,6 +67,11 @@ export default function ReverseLinks({
           gap: 16,
         }}
       >
+        <ReverseSearchButton
+          handler={handleNavigateExternalFilter}
+          label="技能效果篩選工具（測試）"
+          sub="尋找相似卡片，不定期更新"
+        />
         <ReverseSearchButton
           handler={searchMainProp}
           label="主屬性"
