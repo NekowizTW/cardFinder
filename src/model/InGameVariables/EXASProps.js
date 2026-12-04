@@ -9,7 +9,7 @@ export const EXAS_CONDITIONS = [
     label: '隊伍狀態相關',
     options: [
       { value: /「隊友精靈的HP從未滿100%變為100%」/, label: '隊友精靈的HP從未滿100%變為100%' },
-      { value: /「隊友精靈受到傷害合計(\d次)」/, label: '隊友精靈受到傷害合計數次' },
+      { value: /「隊友精靈受到傷害合計(\d+次)」/, label: '隊友精靈受到傷害合計數次' },
     ],
   },
   {
@@ -18,17 +18,23 @@ export const EXAS_CONDITIONS = [
       { value: /「正確答題(\d次)?」/, label: '正確答題數次' },
       { value: /「正確回答2色以上的問題類型(\d次)?」/, label: '正確回答2色以上的問題類型數次' },
       { value: /「正確回答3色以上的問題類型(\d次)?」/, label: '正確回答3色以上的問題類型數次' },
+      { value: /「正確回答3色的問題類型(\d+次)?」/, label: '正確回答3色的問題類型數次' },
+      { value: /「正確答題\d+次、正確回答.+」任何一個/, label: '正確答題數次或正確回答多色問題類型數次' },
+      { value: /「在\d+秒內正確答題(\d+次)?」/, label: '在數秒內正確答題數次' },
     ],
   },
   {
     label: '連鎖數相關',
     options: [
       { value: /「連鎖數達\d+次以上」/, label: '連鎖數達數次以上' },
+      { value: /「消耗\d+連鎖」/, label: '消耗數連鎖' },
     ],
   },
   {
     label: '其他',
-    options: [],
+    options: [
+      { value: /「答題攻擊所給予的累積追加傷害量達\d+萬以上」/, label: '答題攻擊所給予的累積追加傷害量達數萬以上' },
+    ],
   },
 ];
 
@@ -64,6 +70,8 @@ export const EXAS_TYPES = [
       { value: /掠奪攻擊/, label: '掠奪攻擊' },
       { value: /問題類型顏色數攻擊/, label: '問題類型顏色數攻擊' },
       { value: /問題類型屬性次數攻擊/, label: '問題類型屬性次數攻擊' },
+      { value: /異常狀態攻擊/, label: '異常狀態攻擊' },
+      { value: /屬性的庇佑/, label: '屬性的庇佑' },
     ],
   },
   {
@@ -84,7 +92,7 @@ export const EXAS_TYPES = [
     ],
   },
   {
-    label: '補助',
+    label: '輔助',
     options: [
       { value: /^強化攻擊/, label: '強化攻擊' },
       { value: /^強化複屬性攻擊/, label: '強化複屬性攻擊' },
@@ -95,6 +103,7 @@ export const EXAS_TYPES = [
       { value: /^反擊/, label: '反擊' },
       { value: /增加連鎖數/, label: '增加連鎖數' },
       { value: /連鎖數反擊/, label: '連鎖數反擊' },
+      { value: /異常狀態物理反擊/, label: '異常狀態物理反擊' },
       { value: /EX強化/, label: 'EX強化' },
       { value: /保留問題類型/, label: '保留問題類型' },
       { value: /獅子奮迅/, label: '獅子奮迅' },
