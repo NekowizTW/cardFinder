@@ -3,6 +3,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import useGetSenzai from '../../hooks/useGetSenzai';
+import SkillText from '../SkillText';
 import WikiImage from '../WikiImage';
 import './styles.scss';
 
@@ -19,7 +20,7 @@ const SenzaiNode = React.memo(({ name, variant }) => {
       <td>
         <b>{name}</b>
         <br />
-        {info}
+        <SkillText text={info} />
       </td>
     </tr>
   );

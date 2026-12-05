@@ -5,7 +5,7 @@ import PropTypes from 'prop-types';
 import StringHighlight from './StringHighlight';
 import { EXFormat, sourceParser } from './utils';
 import {
-  CustomTablePagination, SearchBar, WikiImage,
+  CustomTablePagination, SearchBar, SkillText, WikiImage,
 } from '../../components';
 import useGetExCards from '../../hooks/useGetExCards';
 import { FETCH_STATUS } from '../../model/variables';
@@ -23,7 +23,10 @@ const EXCard = React.memo(({ ex, tokens }) => {
         <div className="info">
           <h3>{StringHighlight({ input: name, tokens })}</h3>
           <p className="detail">
-            {StringHighlight({ input: description, tokens })}
+            <SkillText
+              renderText={(segment) => StringHighlight({ input: segment, tokens })}
+              text={description}
+            />
           </p>
           <p className="source">
             取得來源：

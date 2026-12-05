@@ -2,6 +2,8 @@ import React from 'react';
 
 import PropTypes from 'prop-types';
 
+import SkillText from '../SkillText';
+
 export default function SkillBox({
   type, title, right, subTitle, info,
 }) {
@@ -22,7 +24,7 @@ export default function SkillBox({
         <small>{subTitle}</small>
       </p>
       <p>
-        {info}
+        <SkillText text={info} />
       </p>
     </div>
   );

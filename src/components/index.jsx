@@ -7,6 +7,7 @@ import LoadingOverlay from './LoadingOverlay';
 import SearchBar from './SearchBar';
 import SenzaiRow from './SenzaiRow';
 import SkillBox from './SkillBlock';
+import SkillText from './SkillText';
 import WikiImage from './WikiImage';
 
 export {
@@ -19,5 +20,6 @@ export {
   SearchBar,
   SenzaiRow,
   SkillBox,
+  SkillText,
   WikiImage,
 };
