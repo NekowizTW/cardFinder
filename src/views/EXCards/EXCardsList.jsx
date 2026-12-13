@@ -3,14 +3,15 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import StringHighlight from './StringHighlight';
+import TermSearchBar from './TermSearchBar';
 import { EXFormat, sourceParser } from './utils';
 import {
-  CustomTablePagination, SearchBar, SkillText, WikiImage,
+  CustomTablePagination, SkillText, WikiImage,
 } from '../../components';
 import useGetExCards from '../../hooks/useGetExCards';
 import { FETCH_STATUS } from '../../model/variables';
 
-const EXCard = React.memo(({ ex, tokens }) => {
+const EXCard = React.memo(({ ex, patterns }) => {
   const {
     name, description, smallFilename, source,
   } = ex;
@@ -21,10 +22,10 @@ const EXCard = React.memo(({ ex, tokens }) => {
       <div className="excard">
         <WikiImage filename={smallFilename} height={60} width={60} />
         <div className="info">
-          <h3>{StringHighlight({ input: name, tokens })}</h3>
+          <h3>{StringHighlight({ input: name, patterns })}</h3>
           <p className="detail">
             <SkillText
-              renderText={(segment) => StringHighlight({ input: segment, tokens })}
+              renderText={(segment) => StringHighlight({ input: segment, patterns })}
               text={description}
             />
           </p>
@@ -44,7 +45,7 @@ const EXCard = React.memo(({ ex, tokens }) => {
 
 EXCard.propTypes = {
   ex: EXFormat.isRequired,
-  tokens: PropTypes.arrayOf(PropTypes.string).isRequired,
+  patterns: PropTypes.arrayOf(PropTypes.instanceOf(RegExp)).isRequired,
 };
 
 const PAGING_OPTIONS = [
@@ -54,8 +55,10 @@ const PAGING_OPTIONS = [
 export default function EXCardsList() {
   const {
     exCards,
+    patterns,
+    search,
     status,
-    tokens,
+    terms,
     triggerFilter,
   } = useGetExCards();
 
@@ -64,39 +67,31 @@ export default function EXCardsList() {
 
   const totalCount = exCards.length;
   const slicedEXCards = exCards.slice(paging * pageNum, paging * (pageNum + 1));
+  // Old V1 matched any of the words; say so when the words together find nothing.
+  const words = search.split(/\s+/).filter(Boolean);
+  const showAndHint = totalCount === 0 && words.length > 1;
 
   const handleSearch = (value) => {
     setPageNum(0);
     triggerFilter(value);
   };
 
-  const handleReset = () => {
-    setPageNum(0);
-    triggerFilter('');
-  };
-
   return (
     <div className="pure-u-1">
-      <div className="pure-form" style={{ display: 'flex', width: '100%' }}>
-        <SearchBar
-          disabled={status !== FETCH_STATUS.SUCCESS}
-          onSearch={handleSearch}
-          placeholder="請輸入結晶名稱或效果關鍵詞"
-          style={{ flexGrow: 1 }}
-        />
-        <button
-          className="button-error pure-button"
-          disabled={status !== FETCH_STATUS.SUCCESS}
-          onClick={handleReset}
-          style={{ height: 36.4, flex: 0.2 }}
-          type="button"
-        >
-          清除
-        </button>
-      </div>
+      <TermSearchBar
+        disabled={status !== FETCH_STATUS.SUCCESS}
+        onSearch={handleSearch}
+        placeholder="名稱/效果/技能"
+        terms={terms}
+      />
+      {showAndHint ? (
+        <p className="term-hint">
+          {`沒有同時符合${words.map((word) => `「${word}」`).join('')}的結晶，空格分隔的詞須全部符合`}
+        </p>
+      ) : null}
       <div className="pure-g" style={{ paddingTop: '0.5em' }}>
         {slicedEXCards.map((exCard) => (
-          <EXCard key={exCard.id} ex={exCard} tokens={tokens} />
+          <EXCard key={exCard.id} ex={exCard} patterns={patterns} />
         ))}
       </div>
       <CustomTablePagination

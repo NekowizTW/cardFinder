@@ -8,6 +8,7 @@ const initialState = {
   sourceCards: [],
   sourceSenzais: [],
   sourceEXCards: [],
+  sourceCrystalTerms: [],
   sourceLeaderEXCards: [],
   uncategorizedOptions: {
     as: [],
@@ -40,6 +41,7 @@ const cardsReducer = createReducer(initialState, (builder) => {
       sourceCards: action.payload.card,
       sourceSenzais: action.payload.Senzai,
       sourceEXCards: action.payload.exs,
+      sourceCrystalTerms: action.payload.crystalTerms,
       sourceLeaderEXCards: action.payload.leaderExs,
     }))
     .addCase(filterCards.fulfilled, (state, action) => ({

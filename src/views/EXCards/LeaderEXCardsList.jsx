@@ -10,7 +10,7 @@ import {
 import useGetLeaderExCards from '../../hooks/useGetLeaderExCards';
 import { FETCH_STATUS } from '../../model/variables';
 
-const LeaderEXCard = React.memo(({ groupLabel, leaderEXs, tokens }) => {
+const LeaderEXCard = React.memo(({ groupLabel, leaderEXs, patterns }) => {
   const smallFilename = leaderEXs[0].small_filename;
 
   const groupId = fixedEncodeURIComponent(groupLabel);
@@ -22,7 +22,7 @@ const LeaderEXCard = React.memo(({ groupLabel, leaderEXs, tokens }) => {
         <div className="info">
           <div className="pure-g">
             <h3 className="leaderEXCard pure-u-1 pure-u-md-1-3">
-              {StringHighlight({ input: groupLabel, tokens })}
+              {StringHighlight({ input: groupLabel, patterns })}
             </h3>
             <div className="pure-u-1 pure-u-md-2-3">
               {leaderEXs.map(({ rank }, i) => (
@@ -56,12 +56,12 @@ const LeaderEXCard = React.memo(({ groupLabel, leaderEXs, tokens }) => {
                 <div className="detail">
                   <p>
                     條件：
-                    {StringHighlight({ input: condition, tokens })}
+                    {StringHighlight({ input: condition, patterns })}
                   </p>
                   <hr />
                   <p>
                     技能：
-                    {StringHighlight({ input: skill, tokens })}
+                    {StringHighlight({ input: skill, patterns })}
                   </p>
                 </div>
               </div>
@@ -76,7 +76,7 @@ const LeaderEXCard = React.memo(({ groupLabel, leaderEXs, tokens }) => {
 LeaderEXCard.propTypes = {
   groupLabel: PropTypes.string.isRequired,
   leaderEXs: PropTypes.arrayOf(LeaderEXFormat).isRequired,
-  tokens: PropTypes.arrayOf(PropTypes.string).isRequired,
+  patterns: PropTypes.arrayOf(PropTypes.instanceOf(RegExp)).isRequired,
 };
 
 const PAGING_OPTIONS = [
@@ -86,8 +86,8 @@ const PAGING_OPTIONS = [
 export default function LeaderEXCardsList() {
   const {
     leaderEXCards,
+    patterns,
     status,
-    tokens,
     triggerFilter,
   } = useGetLeaderExCards();
   const [paging, setPaging] = React.useState(PAGING_OPTIONS[0]);
@@ -135,7 +135,7 @@ export default function LeaderEXCardsList() {
             key={groupLabel}
             groupLabel={groupLabel}
             leaderEXs={leaderEXs}
-            tokens={tokens}
+            patterns={patterns}
           />
         ))}
       </div>

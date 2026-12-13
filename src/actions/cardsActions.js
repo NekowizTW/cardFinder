@@ -29,6 +29,11 @@ export const initCards = createAsyncThunk(
       .then((data) => data.toSorted(
         (lhs, rhs) => Number.parseInt(lhs.id, 10) - Number.parseInt(rhs.id, 10),
       ));
+    // Crystal search terms are an extra on top of free-text search: without the catalog, the
+    // dropdown still offers the featured terms crystalTerms.js keeps.
+    const crystalTerms = await fetch(CDN_URL + JSON_NAMES['結晶搜尋詞'], { cache: 'no-cache' })
+      .then((response) => response.json())
+      .catch(() => []);
     const leaderExs = await fetch(CDN_URL + JSON_NAMES['大結晶'], { cache: 'no-cache' })
       .then((response) => response.json())
       .then((data) => data.toSorted(
@@ -57,6 +62,7 @@ export const initCards = createAsyncThunk(
     return {
       ...cardData,
       exs,
+      crystalTerms,
       leaderExs,
     };
   },

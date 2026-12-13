@@ -3,6 +3,7 @@ import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { initCards } from '../actions/cardsActions';
+import { matchesQuery, normalizeText, parseQuery } from '../helper/crystalTerms';
 import { FETCH_STATUS } from '../model/variables';
 
 const getLeaderEXGroupLabel = ({ name, small_filename: smallFilename }) => {
@@ -16,20 +17,22 @@ export default function useGetLeaderExCards() {
   const dispatch = useDispatch();
   const [search, setSearch] = React.useState('');
   const { sourceLeaderEXCards, status } = useSelector((state) => state.cards);
-  const tokens = search.toUpperCase().split(' ').filter((token) => !!token);
+
+  const rows = React.useMemo(
+    () => sourceLeaderEXCards.map((leaderEXCard) => ({
+      leaderEXCard,
+      texts: [leaderEXCard.name, leaderEXCard.condition, leaderEXCard.skill].map(normalizeText),
+    })),
+    [sourceLeaderEXCards],
+  );
+  const matchers = React.useMemo(() => parseQuery(search), [search]);
+  const patterns = React.useMemo(() => matchers.flatMap((matcher) => matcher.patterns), [matchers]);
 
   const leaderEXCards = React.useMemo(
     () => {
-      const groups = sourceLeaderEXCards
-        .filter(({ name, condition, skill }) => (
-          tokens.length === 0
-          || tokens.some(
-            (token) => name.includes(token)
-            || condition.includes(token)
-            || skill.includes(token),
-          )
-        ))
-        .reduce((acc, leaderEXCard) => {
+      const groups = rows
+        .filter((row) => matchesQuery(matchers, row))
+        .reduce((acc, { leaderEXCard }) => {
           const label = getLeaderEXGroupLabel(leaderEXCard);
 
           if (!Object.hasOwn(acc, label)) {
@@ -43,7 +46,7 @@ export default function useGetLeaderExCards() {
 
       return Object.entries(groups);
     },
-    [sourceLeaderEXCards, tokens],
+    [rows, matchers],
   );
 
   const triggerFilter = (value) => setSearch(value);
@@ -56,8 +59,8 @@ export default function useGetLeaderExCards() {
 
   return {
     leaderEXCards,
+    patterns,
     status,
-    tokens,
     triggerFilter,
   };
 }

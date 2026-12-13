@@ -15,6 +15,7 @@ export const JSON_NAMES = {
   EXAS技能: 'EXASSkill.json',
   潛在能力: 'SenzaiSkill.json',
   結晶: 'exCard.json',
+  結晶搜尋詞: 'crystalTerms.json',
   大結晶: 'leaderEX.json',
 };
 

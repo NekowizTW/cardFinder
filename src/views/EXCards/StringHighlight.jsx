@@ -2,14 +2,17 @@ import React from 'react';
 
 import PropTypes from 'prop-types';
 
+import { normalizeText } from '../../helper/crystalTerms';
+
 /**
- * Renders a string with highlighted tokens.
+ * Renders a string with the parts matched by the search highlighted.
  * @param {string} input - The input string to highlight.
- * @param {string[]} tokens - An array of tokens to highlight.
+ * @param {RegExp[]} patterns - Global regexes run against the normalized input; normalization
+ * keeps the length, so match indexes are indexes into the input.
  * @returns {JSX.Element} A React component that renders the highlighted string.
  */
-export default function StringHighlight({ input, tokens }) {
-  if (!tokens.length) return input;
+export default function StringHighlight({ input, patterns }) {
+  if (!patterns.length) return input;
 
   let markedArr = [];
   let groups = [];
@@ -18,11 +21,11 @@ export default function StringHighlight({ input, tokens }) {
   try {
     markedArr = new Array(input.length).fill(false);
 
-    tokens.forEach((token) => {
-      const start = input.indexOf(token);
-      if (start !== -1) {
-        markedArr.fill(true, start, start + token.length);
-      }
+    const normalized = normalizeText(input);
+    patterns.forEach((pattern) => {
+      [...normalized.matchAll(pattern)].forEach((m) => {
+        markedArr.fill(true, m.index, m.index + m[0].length);
+      });
     });
 
     groups = markedArr.reduce((acc, _, idx) => {
@@ -69,5 +72,5 @@ export default function StringHighlight({ input, tokens }) {
 
 StringHighlight.propTypes = {
   input: PropTypes.string.isRequired,
-  tokens: PropTypes.arrayOf(PropTypes.string).isRequired,
+  patterns: PropTypes.arrayOf(PropTypes.instanceOf(RegExp)).isRequired,
 };
