@@ -30,10 +30,11 @@ export default function Builder() {
     return `${getPagePrefix()}/${encodedUrl}`;
   }, [leaderEX, teamSlot, helperSlot]);
 
+  const reportMessage = ['使用隊伍搜尋器計算潛能時發生問題，潛能列表如下：', ...errorSenzai].join('\n');
   const reportLink = [
     'https://docs.google.com/forms/d/e/',
     '1FAIpQLSee_Qv-mXFiYq5T3eFhjRR4zU21ut9FUKGLU4ud53RJv0aSgw/viewform?usp=pp_url',
-    `&entry.1990257246=使用隊伍搜尋器計算潛能時發生問題，潛能列表如下：%0A${errorSenzai.join('%0A')}`,
+    `&entry.1990257246=${encodeURIComponent(reportMessage)}`,
     `&entry.1921144916=${encodeURIComponent(teamFullUrl)}`,
   ].join('');
 
