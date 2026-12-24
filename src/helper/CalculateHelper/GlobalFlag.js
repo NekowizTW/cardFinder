@@ -98,19 +98,26 @@ const statisticsFlagList = [
   },
 ];
 
+// Levels 1-5 by wording, no published amounts: 微幅, plain 下降, 中幅, 大幅, 顯著. 大幅 is taken as
+// level 4 only because it is the one wording between 中幅 (Ⅲ) and 顯著 (Ⅴ).
+const DIFFICULTY_DROP = /問(?:答|題)難易度(微幅|中幅|大幅|顯著)?下降/;
+const DIFFICULTY_LEVELS = ['微幅', '', '中幅', '大幅', '顯著'];
+
+export function difficultyDropFlag({ info }, team) {
+  const m = info.match(DIFFICULTY_DROP);
+  if (!m) return [];
+  const flag = initFlag(team.length, 'difficultyDrop');
+  flag.global = true;
+  flag.difficultyDrop = DIFFICULTY_LEVELS.indexOf(m[1] ?? '');
+  return [flag];
+}
+
 // effect on answer the question
 const questionConfigList = [
   {
     name: 'drop question difficulty',
-    regex: /問答難易度(\S*)下降/,
-    handler: ({ info }, team) => {
-      const flag = initFlag(team.length, 'difficultyDrop');
-      const str = fetchValFromInfo(info, /問答難易度(\S*)下降/);
-      const arr = ['微幅', '', '中幅', '大幅', '顯著'];
-      flag.global = true;
-      flag.difficultyDrop = arr.indexOf(str);
-      return flag;
-    },
+    regex: DIFFICULTY_DROP,
+    handler: (szData, team) => difficultyDropFlag(szData, team)[0],
   },
   {
     name: 'extend answer skill time',

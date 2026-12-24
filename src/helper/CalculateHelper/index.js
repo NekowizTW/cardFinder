@@ -4,6 +4,7 @@ import {
   skillRelative,
 } from './ConditionFlag';
 import {
+  difficultyDropFlag,
   globalFlag,
   groupGlobal,
   mindRelative,
@@ -30,7 +31,7 @@ const GLOBAL_TYPES = new Set([
 const SKILL_BOOST_TYPES = new Set(['答題技能強化', '特殊技能強化']);
 
 // The flag handlers below cover the 潛能 that are not team stats; stats come from senzaiStats.
-function senzaiFlags(szData, team, tar, debug) {
+function typeFlags(szData, team, tar, debug) {
   if (GLOBAL_TYPES.has(szData.type)) return globalFlag(szData, team, tar, debug);
   if (SKILL_BOOST_TYPES.has(szData.type)) return skillRelative(szData, team, tar, debug);
   switch (szData.type) {
@@ -48,6 +49,13 @@ function senzaiFlags(szData, team, tar, debug) {
     default:
       return [];
   }
+}
+
+// 問答難易度下降 also comes on crystals of other types (伊豆結晶: 中幅下降 and ATK), so it is read
+// from any description.
+function senzaiFlags(szData, team, tar, debug) {
+  const difficulty = GLOBAL_TYPES.has(szData.type) ? [] : difficultyDropFlag(szData, team);
+  return [...difficulty, ...typeFlags(szData, team, tar, debug)];
 }
 
 // An in-battle effect no section of the page shows, listed whole so no 潛能 goes missing. An L

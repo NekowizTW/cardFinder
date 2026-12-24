@@ -355,6 +355,8 @@ export function parseSenzaiEffects(info) {
     text = consume(text, re, ([clause]) => found.push(clause.replace(/^並/, '')));
     return found;
   });
+  // The page's global section counts 問答難易度下降 from any description.
+  text = consume(text, /(?:使戰鬥中的)?問(?:答|題)難易度(?:微幅|中幅|大幅|顯著)?下降/g, () => {});
   const freeNotes = takeNotes(UNCONDITIONAL_CLAUSES);
   const notes = takeNotes(CONDITIONAL_CLAUSES);
   text = text.replace(/^[，、&。]+/, '').replace(/[，、&。]{2,}/g, '，');

@@ -168,11 +168,12 @@ export default function GlobalSenzai({ globalFlags }) {
               </li>
             ))}
           {globalFlags.difficultyDrop !== undefined && (
-          <li key="difficultyDrop">
+          <li key="difficultyDrop" title="多張同時裝備時是否疊加不明，此處顯示最高等級">
             <WikiImage filename={noteObj.difficultyDrop.image} height={24} width={24} />
             {noteObj.difficultyDrop.fmt}
             ：
             {globalFlags.difficultyDrop + 1}
+            （最高等級）
           </li>
           )}
         </ul>
