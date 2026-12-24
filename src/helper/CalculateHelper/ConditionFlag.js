@@ -88,8 +88,19 @@ export function conditionFlag(szData, team, tar, debug = false) {
   return statistics;
 }
 
+// 「（處於傳奇模式狀態時可任意發動）」: a once-per-quest skill tapped in 傳奇型態.
+const LEGEND_SKILL = /[（(]處於傳奇(?:模式|型態)狀態時可任意發動[）)]/;
+
 // A skill the player uses by tapping the card once its 【條件】 holds: 「…時可發動」.
 export function activeSkill({ name, info, filename }, team, tar) {
+  if (LEGEND_SKILL.test(info)) {
+    const flag = initFlag(team.length, 'activeSkill');
+    flag.target[tar] = true;
+    flag.activeSkill = {
+      name, image: filename, effect: info.replace(LEGEND_SKILL, ''), condition: '傳奇型態時',
+    };
+    return [flag];
+  }
   if (!/【條件】[^/]*時可發動/.test(info)) return [];
   const parts = bracketParts(info);
   const modeEffect = parts[team[tar].exasMode ? 'EX-AS型態時效果' : '特殊技能型態時效果'];
