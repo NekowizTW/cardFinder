@@ -84,6 +84,19 @@ test('attribute-count tiers add up to the reached tier', () => {
   assert.equal(calculateSenzaiStats(threeProps).calculated[0].atk, 250);
 });
 
+test('a quick skill naming one SS shortens only that SS', () => {
+  const crate = '縮短特殊技能「解除效果」、「解除效果大魔術」發動回合數1回合';
+  const slots = team(member('火', '闇', '亞人', [crate], {
+    ssTypes: ['技能充填‧連', '解除效果大魔術(全體)【防禦＆阻隔傷害】'],
+  }));
+  const [card] = calculateSenzaiStats(slots).calculated;
+  assert.equal(card.cdf, 0);
+  assert.deepEqual(card.skillCd, [{ cdf: 0, cds: 0 }, { cdf: -1, cds: -1 }]);
+
+  const other = team(member('火', '闇', '亞人', [crate], { ssTypes: ['強化精靈'] }));
+  assert.deepEqual(calculateSenzaiStats(other).calculated[0].skillCd[0], { cdf: 0, cds: 0 });
+});
+
 test('cost, quick skill, damage multipliers add up, reduction is per card and capped', () => {
   const slots = team(member('火', '', '戰士', [
     '減少300HP，隊伍COST-15',

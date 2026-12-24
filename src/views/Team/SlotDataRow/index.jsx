@@ -28,14 +28,12 @@ const getCalculatedData = (card, senzaiSummand, slotData, exCards) => {
   // generate if ss exist
   calcData.cdf = [];
   calcData.cds = [];
-  if (card.ssData.turn) {
-    calcData.cdf.push(card.ssData.cdf + senzaiSummand.cdf);
-    calcData.cds.push(card.ssData.cds + senzaiSummand.cds);
-  }
-  if (card.ss2Data.turn) {
-    calcData.cdf.push(card.ss2Data.cdf + senzaiSummand.cdf);
-    calcData.cds.push(card.ss2Data.cds + senzaiSummand.cds);
-  }
+  [card.ssData, card.ss2Data].forEach((ss, i) => {
+    if (!ss.turn) return;
+    const own = senzaiSummand.skillCd?.[i] ?? { cdf: 0, cds: 0 };
+    calcData.cdf.push(ss.cdf + senzaiSummand.cdf + own.cdf);
+    calcData.cds.push(ss.cds + senzaiSummand.cds + own.cds);
+  });
   // clear negative value
   calcData.cdf = calcData.cdf.map((value) => Math.max(0, value));
   calcData.cds = calcData.cds.map((value) => Math.max(0, value));

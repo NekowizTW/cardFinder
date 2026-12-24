@@ -26,6 +26,8 @@ import { ELEMENTS } from '../senzaiEffects.js';
  * @property {number} cdf
  * @property {number} cds
  * @property {number} damage - 1 plus the sum of (multiplier - 1)
+ * @property {{cdf: number, cds: number}[]} skillCd - extra turns for one SS only, by its index in
+ *   ssTypes: 潛能 such as 「縮短特殊技能「解除效果大魔術」發動回合數1回合」 shorten that skill alone
  * @property {boolean} swap - base HP and ATK trade places before the 潛能 bonuses
  * @property {{props: ReduceTable, breeds: ReduceTable}} reduce - damage this card takes; each
  *   card has its own, with the percentage capped at 100
@@ -54,8 +56,18 @@ const STAT_LIKE = new RegExp([
 export const isStatLike = (text) => STAT_LIKE.test(text);
 
 const emptyStats = () => ({
-  hp: 0, atk: 0, cost: 0, cdf: 0, cds: 0, damage: 1, swap: false, reduce: { props: {}, breeds: {} },
+  hp: 0,
+  atk: 0,
+  cost: 0,
+  cdf: 0,
+  cds: 0,
+  skillCd: [{ cdf: 0, cds: 0 }, { cdf: 0, cds: 0 }],
+  damage: 1,
+  swap: false,
+  reduce: { props: {}, breeds: {} },
 });
+
+const namesSkill = (names, type) => names.some((name) => type.includes(name));
 
 const deckMembers = (members) => DECK.map((i) => members[i]).filter((member) => member?.present);
 
@@ -84,7 +96,7 @@ export function evaluateCondition(cond, owner, members) {
     case 'mode': return (cond.mode === 'exas') === self.exasMode;
     case 'pure': return self.prop === cond.prop && !self.prop2;
     case 'ssType':
-      return self.ssTypes.some((type) => cond.names.some((name) => type.includes(name)));
+      return self.ssTypes.some((type) => namesSkill(cond.names, type));
     default: break;
   }
   switch (cond.team) {
@@ -168,6 +180,14 @@ export function calculateSenzaiStats(members, { withHelper = false } = {}) {
         if (reasons.length) {
           conditional.push({
             owner, name, effect, reasons,
+          });
+          return;
+        }
+        const skill = effect.when.find((cond) => cond.owner === 'ssType');
+        if (skill) {
+          member.ssTypes.forEach((type, i) => {
+            if (!namesSkill(skill.names, type)) return;
+            calculated[owner].skillCd[i][effect.stat] += effect.value;
           });
           return;
         }
