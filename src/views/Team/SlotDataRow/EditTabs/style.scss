@@ -2,11 +2,16 @@ $red: rgb(255, 0, 0);
 
 .clearBtn {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.5em;
+  height: 1.5em;
+  padding: 0;
   border: none;
   color: #FFF;
   border-radius: 50%;
-  height: 1.5em;
   background-color: $red;
 
   &:hover { filter: brightness(115%); }
