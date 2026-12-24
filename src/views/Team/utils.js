@@ -17,12 +17,7 @@ export const SenzaiSummandFormat = PropTypes.shape({
   cds: PropTypes.number,
 });
 
-const clamp = (value, { min, max } = {}) => {
-  let result = value;
-  if (min) result = Math.min(result, min);
-  if (max) result = Math.max(result, max);
-  return result;
-};
+const clamp = (value, { min, max }) => Math.min(Math.max(value, min), max);
 
 /**
  * Decodes a serialized code into a team configuration object.
@@ -77,8 +72,8 @@ export function decode(code) {
 
   // grab leaderEX
   if (reLead.test(code)) {
-    const [, , leaderEX] = reLead.exec(code) || [];
-    if (leaderEX) team.leaderEX = leaderEX;
+    const [, leaderCode] = reLead.exec(code) || [];
+    if (leaderCode) team.leaderEX = leaderCode.substring(1);
   }
 
   // grab team
@@ -87,13 +82,13 @@ export function decode(code) {
     if (teamIndex < 5) {
       team.teamSlot[teamIndex].id = id.substring(1);
       team.teamSlot[teamIndex].mana = mana
-        ? clamp(Math.parseInt(mana.substring(1), 10), { min: 0, max: 400 })
+        ? clamp(Number.parseInt(mana.substring(1), 10), { min: 0, max: 400 })
         : 0;
       team.teamSlot[teamIndex].szSlot = szSlot
-        ? clamp(Math.parseInt(szSlot.substring(1), 10), { min: 0, max: 10 })
+        ? clamp(Number.parseInt(szSlot.substring(1), 10), { min: 0, max: 10 })
         : 10;
       team.teamSlot[teamIndex].exas = exas !== undefined;
-      team.teamSlot[teamIndex].ex = ex
+      team.teamSlot[teamIndex].exs = ex
         .slice(0, 3)
         .filter((e) => e)
         .map((e) => e.substring(1));
@@ -106,12 +101,12 @@ export function decode(code) {
   code.replace(reHelp, (match, id, mana, szSlot, ...ex) => {
     team.helperSlot.id = id.substring(1);
     team.helperSlot.mana = mana
-      ? clamp(Math.parseInt(mana.substring(1), 10), { min: 0, max: 400 })
+      ? clamp(Number.parseInt(mana.substring(1), 10), { min: 0, max: 400 })
       : 0;
     team.helperSlot.szSlot = szSlot
-      ? clamp(Math.parseInt(szSlot.substring(1), 10), { min: 0, max: 10 })
+      ? clamp(Number.parseInt(szSlot.substring(1), 10), { min: 0, max: 10 })
       : 10;
-    team.helperSlot.ex = ex.map((e) => e.substring(1));
+    team.helperSlot.exs = ex.slice(0, 3).filter((e) => e).map((e) => e.substring(1));
     return match;
   });
 
