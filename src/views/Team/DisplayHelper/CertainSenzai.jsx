@@ -24,12 +24,6 @@ const ROWS = [
     unique: true,
   },
   {
-    key: 'recoverAtEnd',
-    fmt: '戰鬥結束後回復',
-    image: 'Senzai_Recover.png',
-    chips: ({ recoverAtEnd }) => [`${recoverAtEnd.ratio}%`],
-  },
-  {
     key: 'memberChange',
     fmt: '自動更換精靈',
     image: 'Senzai_更換精靈.png',

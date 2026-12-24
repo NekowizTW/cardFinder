@@ -241,21 +241,6 @@ const recoverAtEndList = [
       return flag;
     },
   },
-  {
-    name: 'recover specified seirei at end',
-    regex: /戰鬥結束後，回復「\S+」精靈\d+%HP/,
-    handler: ({ info }, team) => {
-      const flag = initFlag(team.length, 'recoverAtEnd');
-      flag.target = team.map((card) => {
-        if (card.obtainType === undefined) return false;
-        return info.includes(card.obtainType.title);
-      });
-      flag.recoverAtEnd = {
-        ratio: strToInt(fetchValFromInfo(info, /(\d+)%HP/)),
-      };
-      return flag;
-    },
-  },
 ];
 
 export function recoverRelative(szData, team, debug = false) {
