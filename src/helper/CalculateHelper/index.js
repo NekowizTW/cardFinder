@@ -36,7 +36,7 @@ function senzaiFlags(szData, team, tar, debug) {
     case '問題類型提昇':
     case '防禦連鎖':
     case '提升連鎖':
-      return globalFlag(szData, team, debug);
+      return globalFlag(szData, team, tar, debug);
     case '心眼':
       return mindRelative(szData, team, debug);
     case '戰鬥結束後HP回復':

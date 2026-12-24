@@ -38,6 +38,8 @@ const noteObj = {
     火: { fmt: '火屬性問題類型較容易出現', image: 'Senzai_Panel_boost_F.png' },
     水: { fmt: '水屬性問題類型較容易出現', image: 'Senzai_Panel_boost_W.png' },
     雷: { fmt: '雷屬性問題類型較容易出現', image: 'Senzai_Panel_boost_T.png' },
+    光: { fmt: '光屬性問題類型較容易出現', image: 'Senzai_Panel_boost_L.png' },
+    闇: { fmt: '闇屬性問題類型較容易出現', image: 'Senzai_Panel_boost_D.png' },
   },
   recoverAtEnd: { fmt: '戰鬥結束後回復全體隊友', image: 'Senzai_Recover.png' },
 };
@@ -155,30 +157,16 @@ export default function GlobalSenzai({ globalFlags }) {
               {noteObj.questionCategoryUp[category].fmt}
             </li>
           )) : null}
-          {globalFlags.questionPropUp !== undefined && globalFlags.questionPropUp['火'] !== 0 && (
-          <li key="questionPropUp_火">
-            <WikiImage filename={noteObj.questionPropUp['火'].image} height={24} width={24} />
-            {noteObj.questionPropUp['火'].fmt}
-            ：
-            {globalFlags.questionPropUp['火']}
-          </li>
-          )}
-          {globalFlags.questionPropUp !== undefined && globalFlags.questionPropUp['水'] !== 0 && (
-          <li key="questionPropUp_水">
-            <WikiImage filename={noteObj.questionPropUp['水'].image} height={24} width={24} />
-            {noteObj.questionPropUp['水'].fmt}
-            ：
-            {globalFlags.questionPropUp['水']}
-          </li>
-          )}
-          {globalFlags.questionPropUp !== undefined && globalFlags.questionPropUp['雷'] !== 0 && (
-          <li key="questionPropUp_雷">
-            <WikiImage filename={noteObj.questionPropUp['雷'].image} height={24} width={24} />
-            {noteObj.questionPropUp['雷'].fmt}
-            ：
-            {globalFlags.questionPropUp['雷']}
-          </li>
-          )}
+          {Object.entries(globalFlags.questionPropUp ?? {})
+            .filter(([, cnt]) => cnt !== 0)
+            .map(([prop, cnt]) => (
+              <li key={`questionPropUp_${prop}`}>
+                <WikiImage filename={noteObj.questionPropUp[prop].image} height={24} width={24} />
+                {noteObj.questionPropUp[prop].fmt}
+                ：
+                {cnt}
+              </li>
+            ))}
           {globalFlags.difficultyDrop !== undefined && (
           <li key="difficultyDrop">
             <WikiImage filename={noteObj.difficultyDrop.image} height={24} width={24} />

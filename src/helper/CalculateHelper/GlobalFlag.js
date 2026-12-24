@@ -134,8 +134,10 @@ const questionConfigList = [
   },
   {
     name: 'increase prop occurance for questions',
-    regex: /(火|水|雷)屬性問題類型較容易出現/,
-    handler: ({ info, elmts }, team) => {
+    regex: /[火水雷光闇]屬性問題類型較容易出現/,
+    handler: ({ info, elmts }, team, tar) => {
+      const ownProp = info.match(/若自身主屬性為(.)屬性/)?.[1];
+      if (ownProp && team[tar].prop !== ownProp) return undefined;
       const flag = initFlag(team.length, 'questionProp');
       flag.global = true;
       const effectValue = fetchValFromInfo(info, /（效果值：(\S+)）/);
@@ -182,11 +184,11 @@ const chainEffectList = [
   },
 ];
 
-export function globalFlag(szData, team, debug = false) {
+export function globalFlag(szData, team, tar, debug = false) {
   const statisticsFlagArr = statisticsFlagList.map(({ name, regex, handler }) => {
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
-    const flag = handler(szData, team);
+    const flag = handler(szData, team, tar);
 
     logDebug(`globalFlag/statisticsFlag/${name}`, flag, debug);
 
@@ -196,7 +198,7 @@ export function globalFlag(szData, team, debug = false) {
   const questionConfigFlagArr = questionConfigList.map(({ name, regex, handler }) => {
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
-    const flag = handler(szData, team);
+    const flag = handler(szData, team, tar);
 
     logDebug(`globalFlag/questionConfig/${name}`, flag, debug);
 
@@ -206,7 +208,7 @@ export function globalFlag(szData, team, debug = false) {
   const chainEffectFlagArr = chainEffectList.map(({ name, regex, handler }) => {
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
-    const flag = handler(szData, team);
+    const flag = handler(szData, team, tar);
 
     logDebug(`globalFlag/chainEffect/${name}`, flag, debug);
 
@@ -434,8 +436,9 @@ export function groupGlobal(globalFlags, effect) {
     nextGlobalFlags.questionCategoryUp.push(effect.questionCategoryUp);
   }
   if (effect.questionPropUp !== undefined) {
-    nextGlobalFlags.questionPropUp = globalFlags.questionPropUp || { 火: 0, 水: 0, 雷: 0 };
-    nextGlobalFlags.questionPropUp[effect.questionPropUp.prop] += effect.questionPropUp.cnt;
+    nextGlobalFlags.questionPropUp = { ...globalFlags.questionPropUp };
+    nextGlobalFlags.questionPropUp[effect.questionPropUp.prop] = (
+      nextGlobalFlags.questionPropUp[effect.questionPropUp.prop] ?? 0) + effect.questionPropUp.cnt;
   }
   if (effect.recoverAtEnd !== undefined) {
     nextGlobalFlags.recoverAtEnd = globalFlags.recoverAtEnd || 0;
