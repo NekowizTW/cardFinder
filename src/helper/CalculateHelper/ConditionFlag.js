@@ -109,6 +109,8 @@ export function activeSkill({ name, info, filename }, team, tar) {
   return [flag];
 }
 
+const hasAsType = (card, asType) => card.asData.type.split(/[・‧]+/).includes(asType);
+
 const asRelativeList = [
   {
     name: 'as skill enhance',
@@ -156,9 +158,9 @@ const asRelativeList = [
   },
   {
     name: 'as skill enhance (add times on combo)',
-    regex: /答題技能「連擊」的連擊數增加\d+/,
+    regex: /^(?:答題技能「連擊」的)?連擊數增加\d+$/,
     handler: ({ const: val }, team, tar) => {
-      if (team[tar].asData.type !== '強化複屬性攻擊') return undefined;
+      if (!hasAsType(team[tar], '連擊')) return undefined;
 
       const flag = initFlag(team.length, 'asUp');
       flag.target[tar] = true;
@@ -173,7 +175,7 @@ const asRelativeList = [
     name: 'as skill enhance (add range on gamble)',
     regex: /答題技能「賭博攻擊」之效果/,
     handler: ({ ratio1, ratio2 }, team, tar) => {
-      if (team[tar].asData.type !== '強化複屬性攻擊') return undefined;
+      if (!hasAsType(team[tar], '賭博攻擊')) return undefined;
 
       const flag = initFlag(team.length, 'asUp');
       flag.target[tar] = true;
@@ -182,7 +184,7 @@ const asRelativeList = [
         ratio: [
           Number.parseInt(ratio1, 10),
           Number.parseInt(ratio2, 10),
-        ].sort(),
+        ].sort((a, b) => a - b),
       };
       return flag;
     },
