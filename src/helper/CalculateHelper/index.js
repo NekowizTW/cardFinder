@@ -21,23 +21,19 @@ function parseCached(info) {
   return parsedByInfo.get(info);
 }
 
+// Types the global section reads, and skill boosts, which do nothing unless they name one of
+// the card's own skills. A description of these that no handler reads is not listed elsewhere.
+const GLOBAL_TYPES = new Set([
+  'EXP0', 'EXP上升', 'EXP和金幣上升', '金幣上升', '契約經驗值上升', '寶箱出現率上升', '掉寶率上升',
+  '減少難易度', '答題技能延長', '答題重置', '問題類型屬性提昇', '問題類型提昇', '防禦連鎖', '提升連鎖',
+]);
+const SKILL_BOOST_TYPES = new Set(['答題技能強化', '特殊技能強化']);
+
 // The flag handlers below cover the 潛能 that are not team stats; stats come from senzaiStats.
 function senzaiFlags(szData, team, tar, debug) {
+  if (GLOBAL_TYPES.has(szData.type)) return globalFlag(szData, team, tar, debug);
+  if (SKILL_BOOST_TYPES.has(szData.type)) return skillRelative(szData, team, tar, debug);
   switch (szData.type) {
-    case 'EXP0':
-    case 'EXP上升':
-    case 'EXP和金幣上升':
-    case '契約經驗值上升':
-    case '寶箱出現率上升':
-    case '掉寶率上升':
-    case '減少難易度':
-    case '答題技能延長':
-    case '答題重置':
-    case '問題類型屬性提昇':
-    case '問題類型提昇':
-    case '防禦連鎖':
-    case '提升連鎖':
-      return globalFlag(szData, team, tar, debug);
     case '心眼':
       return mindRelative(szData, team, debug);
     case '戰鬥結束後HP回復':
@@ -47,14 +43,25 @@ function senzaiFlags(szData, team, tar, debug) {
     case '更換精靈':
     case '技能無效化':
       return conditionFlag(szData, team, tar, debug);
-    case '答題技能強化':
-    case '特殊技能強化':
-      return skillRelative(szData, team, tar, debug);
     case '特殊效果':
       return activeSkill(szData, team, tar);
     default:
       return [];
   }
+}
+
+// An in-battle effect no section of the page shows, listed whole so no 潛能 goes missing. An L
+// 潛能 out of 傳奇型態 has its flags held back, so it is listed too, under 傳奇型態.
+function inBattleNote({ type, info }, { flags, active, effects }) {
+  const text = info
+    .replace(/[，、]?(?:隊伍)?COST-\d+[，、]?/g, '')
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1');
+  if (text === '' || type === '無' || GLOBAL_TYPES.has(type)) return undefined;
+  if (effects.some(({ stat }) => stat !== 'cost')) return undefined;
+  if (flags.length !== 0 ? active : SKILL_BOOST_TYPES.has(type)) return undefined;
+  return {
+    stat: 'note', value: 0, to: { scope: 'self' }, when: [], text,
+  };
 }
 
 /**
@@ -67,47 +74,58 @@ export default function CalculateHelper(team) {
   const certainFlags = [];
   const globalFlagList = [];
 
-  const members = team.map((slot, tar) => ({
-    present: !!slot.id,
-    prop: slot.prop ?? '',
-    prop2: slot.prop2 ?? '',
-    breed: slot.breed ?? '',
-    exasMode: !!slot.exasMode,
-    legend: !!slot.legend && tar !== HELPER,
-    ssTypes: [slot.ssData?.type, slot.ss2Data?.type].filter(Boolean),
-    senzais: [...slot.sz, ...slot.exs].map(({ name, info, isLegend }) => {
-      const text = info || name;
-      const { effects, leftover } = parseCached(text);
-      if (isStatLike(leftover)) errorSenzai.push(`${name}: ${text}`);
+  // Runs the flag handlers on one 潛能; a description they cannot read yields no flags.
+  const flagsOf = (szData, tar) => {
+    try {
+      const flags = senzaiFlags(szData, team, tar, debug);
+      flags.forEach((flag) => Object.entries(flag).forEach(([key, value]) => {
+        if (typeof value === 'undefined' || Number.isNaN(value)) {
+          throw new Error(`NaN Value Appeared in key: ${key}`);
+        }
+      }));
+      return flags;
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.error(`Parsing error on senzai ${szData.name}(${szData.info}): ${e}`);
+      errorSenzai.push(`${szData.name}: ${szData.info}`);
+      return [];
+    }
+  };
+
+  const members = team.map((slot, tar) => {
+    const legend = !!slot.legend && tar !== HELPER;
+    const senzais = [...slot.sz, ...slot.exs].map((szData) => {
+      const { name, isLegend, type } = szData;
+      const info = szData.info || name;
+      const active = !isLegend || legend;
+      const flags = flagsOf({ ...szData, info }, tar);
+      if (active) {
+        flags.forEach((flag) => (flag.global
+          ? globalFlagList.push({ ...flag, owner: tar })
+          : certainFlags.push({ ...flag, owner: tar, source: info })));
+      }
+
+      const { effects, leftover } = parseCached(info);
+      if (isStatLike(leftover)) errorSenzai.push(`${name}: ${info}`);
+      const note = inBattleNote({ type, info }, { flags, active, effects });
+      const listed = note ? [...effects, note] : effects;
       // L 潛能 hold only in 傳奇型態, which senzaiStats decides per slot.
       const legendOnly = isLegend
-        ? effects.map((effect) => ({ ...effect, when: [...effect.when, { legend: true }] }))
-        : effects;
+        ? listed.map((effect) => ({ ...effect, when: [...effect.when, { legend: true }] }))
+        : listed;
       return { name, effects: legendOnly };
-    }),
-  }));
-
-  team.forEach((slot, tar) => {
-    const active = [...slot.sz, ...slot.exs]
-      .filter((szData) => !szData.isLegend || members[tar].legend);
-    active.forEach((szData) => {
-      const updatedSzData = szData.info.length !== 0 ? szData : { ...szData, info: szData.name };
-      try {
-        senzaiFlags(updatedSzData, team, tar, debug).forEach((flag) => {
-          Object.entries(flag).forEach(([key, value]) => {
-            if (typeof value === 'undefined' || Number.isNaN(value)) {
-              throw new Error(`NaN Value Appeared in key: ${key}`);
-            }
-          });
-          if (flag.global) globalFlagList.push({ ...flag, owner: tar });
-          else certainFlags.push({ ...flag, owner: tar, source: updatedSzData.info });
-        });
-      } catch (e) {
-        // eslint-disable-next-line no-console
-        console.error(`Parsing error on senzai ${updatedSzData.name}(${updatedSzData.info}): ${e}`);
-        errorSenzai.push(`${updatedSzData.name}: ${updatedSzData.info}`);
-      }
     });
+
+    return {
+      present: !!slot.id,
+      prop: slot.prop ?? '',
+      prop2: slot.prop2 ?? '',
+      breed: slot.breed ?? '',
+      exasMode: !!slot.exasMode,
+      legend,
+      ssTypes: [slot.ssData?.type, slot.ss2Data?.type].filter(Boolean),
+      senzais,
+    };
   });
 
   const withoutHelper = calculateSenzaiStats(members, { withHelper: false });
