@@ -120,8 +120,9 @@ const questionConfigList = [
     handler: (szData, team) => difficultyDropFlag(szData, team)[0],
   },
   {
+    // The wiki now calls 答題技能延長 「延長N秒EXCELLENT回答時間」.
     name: 'extend answer skill time',
-    regex: /(答題技能發動時間延長\d+秒)|(延長\d+秒答題技能時間限制)/,
+    regex: /(答題技能發動時間延長\d+秒)|(延長\d+秒答題技能時間限制)|(延長\d+秒EXCELLENT回答時間)/,
     handler: ({ const: val }, team) => {
       const flag = initFlag(team.length, 'answerTime');
       flag.global = true;

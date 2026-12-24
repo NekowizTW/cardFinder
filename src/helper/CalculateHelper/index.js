@@ -26,7 +26,7 @@ function parseCached(info) {
 // the card's own skills. A description of these that no handler reads is not listed elsewhere.
 const GLOBAL_TYPES = new Set([
   'EXP0', 'EXP上升', 'EXP和金幣上升', '金幣上升', '契約經驗值上升', '寶箱出現率上升', '掉寶率上升',
-  '減少難易度', '答題技能延長', '答題重置', '問題類型屬性提昇', '問題類型提昇', '防禦連鎖', '提升連鎖',
+  '減少難易度', '答題技能延長', 'EXCELLENT回答時間延長', '答題重置', '問題類型屬性提昇', '問題類型提昇', '防禦連鎖', '提升連鎖',
 ]);
 const SKILL_BOOST_TYPES = new Set(['答題技能強化', '特殊技能強化']);
 

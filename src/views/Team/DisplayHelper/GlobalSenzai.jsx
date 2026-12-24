@@ -8,7 +8,7 @@ import { WikiImage } from '../../../components';
 const noteObj = {
   answerRatio: { fmt: '得知盤面答對率', image: 'Senzai_心眼.png' },
   answerReset: { fmt: '答題重置', image: 'Senzai_Answer_reset.png' },
-  answerTime: { fmt: '答題技能延長秒數', image: 'Senzai_AS.png' },
+  answerTime: { fmt: 'EXCELLENT回答時間延長', image: 'Senzai_AS.png' },
   boxDropChance: { fmt: '微幅提升掉寶率', image: 'Senzai_Drop.png' },
   boxOccurance: { fmt: '寶箱出現率上升', image: 'Senzai_Drop.png' },
   cardExp: { fmt: '提升契約經驗值', image: 'ExAwake_契約經驗值上升.png' },
