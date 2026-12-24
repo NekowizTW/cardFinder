@@ -88,16 +88,16 @@ const describeEffect = (effect) => (effect.stat === 'note'
 function ConditionalCards({ conditional }) {
   const byOwner = Map.groupBy(conditional, ({ owner }) => owner);
   return (
-    <div className="conditionalCards">
+    <div className="senzaiCards">
       {[...byOwner].sort(([a], [b]) => a - b).map(([owner, items]) => (
-        <section key={owner} className="conditionalCard">
+        <section key={owner} className="senzaiCard">
           <h4>{SLOT_NAMES[owner]}</h4>
           {[...Map.groupBy(items, ({ name }) => name)].map(([name, effects]) => (
-            <div key={name} className="conditionalSenzai">
-              <p className="conditionalName">{name}</p>
+            <div key={name} className="senzaiCardGroup">
+              <p className="senzaiCardName">{name}</p>
               {effects.map(({ effect, reasons }, i) => (
                 // eslint-disable-next-line react/no-array-index-key -- effects have no id
-                <p key={i} className="conditionalEffect">
+                <p key={i} className="senzaiCardLine">
                   {reasons.map((reason) => (
                     <span key={reason} className="senzaiChip conditionChip">{reason}</span>
                   ))}

@@ -17,10 +17,6 @@
       margin-right: 4px;
     }
   }
-
-  .senzaiText {
-    margin: 0 0 .5em;
-  }
 }
 
 .senzaiChips {
@@ -45,37 +41,41 @@
   color: #7a4b00;
 }
 
-.conditionalCards {
+.senzaiCards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   align-items: start;
   gap: 12px;
 }
 
-.conditionalCard {
+.senzaiCard {
   padding: 8px 12px;
   border: 1px solid #ddd;
   border-radius: 4px;
   background-color: #fafafa;
 
-  h4 {
+  h4, h5 {
     margin: 0 0 6px;
+    font-size: 1em;
   }
 }
 
-.conditionalSenzai + .conditionalSenzai {
+.senzaiCardGroup + .senzaiCardGroup {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px dashed #ddd;
 }
 
-.conditionalName {
+.senzaiCardName {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin: 0 0 2px;
   color: #666;
   font-size: .85em;
 }
 
-.conditionalEffect {
+.senzaiCardLine {
   margin: 2px 0;
   line-height: 1.8;
 
