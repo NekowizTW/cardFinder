@@ -26,7 +26,7 @@ const statisticsFlagList = [
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'exp');
       flag.global = true;
-      flag.exp = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag.exp = strToInt(fetchValFromInfo(info, /(\d+)%/));
       return flag;
     },
   },
@@ -36,7 +36,7 @@ const statisticsFlagList = [
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'coin');
       flag.global = true;
-      flag.coin = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag.coin = strToInt(fetchValFromInfo(info, /(\d+)%/));
       return flag;
     },
   },
@@ -46,10 +46,10 @@ const statisticsFlagList = [
     handler: ({ info }, team) => {
       const flag1 = initFlag(team.length, 'exp');
       flag1.global = true;
-      flag1.exp = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag1.exp = strToInt(fetchValFromInfo(info, /(\d+)%/));
       const flag2 = initFlag(team.length, 'coin');
       flag2.global = true;
-      flag2.coin = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag2.coin = strToInt(fetchValFromInfo(info, /(\d+)%/));
       return [flag1, flag2];
     },
   },
@@ -72,7 +72,7 @@ const statisticsFlagList = [
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'cardExp');
       flag.global = true;
-      flag.cardExp = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag.cardExp = strToInt(fetchValFromInfo(info, /(\d+)%/));
       return flag;
     },
   },
