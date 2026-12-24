@@ -10,7 +10,7 @@ import {
   recoverRelative,
 } from './GlobalFlag';
 import { calculateSenzaiStats, isStatLike } from './senzaiStats';
-import { logDebug } from './utils';
+import { bracketParts, logDebug } from './utils';
 import { parseSenzaiEffects } from '../senzaiEffects';
 
 const HELPER = 5;
@@ -59,8 +59,15 @@ function inBattleNote({ type, info }, { flags, active, effects }) {
   if (text === '' || type === '無' || GLOBAL_TYPES.has(type)) return undefined;
   if (effects.some(({ stat }) => stat !== 'cost')) return undefined;
   if (flags.length !== 0 ? active : SKILL_BOOST_TYPES.has(type)) return undefined;
+  // 「【條件】…/【效果】…」 triggers by itself in battle (Glorious Memorial, 資產魔法), so its
+  // 【條件】 is listed as the condition and its 【效果】 as the text.
+  const { 條件: condition, 效果: effect } = bracketParts(text);
   return {
-    stat: 'note', value: 0, to: { scope: 'self' }, when: [], text,
+    stat: 'note',
+    value: 0,
+    to: { scope: 'self' },
+    when: condition && effect ? [{ unknown: condition }] : [],
+    text: condition && effect ? effect : text,
   };
 }
 

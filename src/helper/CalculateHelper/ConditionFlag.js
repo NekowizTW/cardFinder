@@ -1,4 +1,5 @@
 import {
+  bracketParts,
   fetchValFromInfo,
   infoRegexChecker,
   initFlag,
@@ -87,15 +88,10 @@ export function conditionFlag(szData, team, tar, debug = false) {
   return statistics;
 }
 
-// A skill the player uses by tapping the card once its 【條件】 holds: 「…時可發動」. The text is
-// 【key】value parts split by '/', some led by the skill's own name ("會心：【效果】…").
-const SKILL_PART = /(?:^|\/)(?:[^/【]*：)?【([^】]+)】([^/]*)/g;
-
+// A skill the player uses by tapping the card once its 【條件】 holds: 「…時可發動」.
 export function activeSkill({ name, info, filename }, team, tar) {
   if (!/【條件】[^/]*時可發動/.test(info)) return [];
-  const parts = Object.fromEntries(
-    [...info.matchAll(SKILL_PART)].map(([, key, text]) => [key, text]),
-  );
+  const parts = bracketParts(info);
   const modeEffect = parts[team[tar].exasMode ? 'EX-AS型態時效果' : '特殊技能型態時效果'];
   const flag = initFlag(team.length, 'activeSkill');
   flag.target[tar] = true;

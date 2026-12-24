@@ -115,3 +115,15 @@ export function logDebug(name, obj, debug = false) {
   // console.log(obj);
   buttonLog.log(obj);
 }
+
+// Skill-like 潛能 write 【key】value parts split by '/', some led by the skill's own name
+// ("會心：【效果】…/【條件】…").
+const BRACKET_PART = /(?:^|\/)(?:[^/【]*：)?【([^】]+)】([^/]*)/g;
+
+/**
+ * @param {string} info
+ * @return {Record<string, string>} each 【key】's text, e.g. { 效果: '…', 條件: '…' }
+ */
+export function bracketParts(info) {
+  return Object.fromEntries([...info.matchAll(BRACKET_PART)].map(([, key, text]) => [key, text]));
+}
