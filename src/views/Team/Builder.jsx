@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import LeaderEXRow from './LeaderEXRow';
 import SlotDataRow from './SlotDataRow';
-import { encode } from './utils';
+import { encode, slotCost } from './utils';
 import {
   SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, UpdateCalculation,
 } from '../../actions/teamActions';
@@ -26,6 +26,7 @@ export default function Builder() {
     leaderEX, teamSlot, helperSlot, legend, withHelper, isCalculated, calculated,
     calculatedWithHelper, errorSenzai,
   } = useSelector((state) => state.team);
+  const { sourceCards, sourceEXCards } = useSelector((state) => state.cards);
   const [copyStatus, setCopyStatus] = React.useState(false);
   const { isEnabled, toggle } = useOnScreenShotMode();
 
@@ -83,6 +84,12 @@ export default function Builder() {
   // The in-game team screen shows stats before a helper is picked; the helper's own row only
   // makes sense with the helper counted.
   const summandOf = (idx) => (withHelper || idx === 5 ? calculatedWithHelper : calculated)[idx];
+
+  // The in-game team COST counts the leader and the four members, not the helper.
+  const totalCost = teamSlot.reduce((sum, slot, idx) => {
+    const card = sourceCards.find(({ id }) => id === slot.id);
+    return card ? sum + slotCost(card, slot, summandOf(idx)?.cost ?? 0, sourceEXCards) : sum;
+  }, 0);
 
   const allSlots = [...teamSlot, helperSlot].map((slot, idx) => ({ ...slot, idx }));
 
@@ -161,6 +168,7 @@ export default function Builder() {
               onChange={(checked) => dispatch(SetHelperMode(checked))}
             />
           </div>
+          <p>{`隊伍總 COST：${totalCost}（隊長與 4 名隊員，不含援助者）`}</p>
           <div className="">
             {allSlots
               .map((slot, idx) => ({ ...slot, idx }))

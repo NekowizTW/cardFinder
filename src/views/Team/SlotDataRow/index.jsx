@@ -1,6 +1,7 @@
 import React from 'react';
 
 import PropTypes from 'prop-types';
+import { useSelector } from 'react-redux';
 
 import EditModal from './EditModal';
 import { SenzaiRow, WikiImage } from '../../../components';
@@ -8,9 +9,9 @@ import useGetCard from '../../../hooks/useGetCard';
 import useOnScreenShotMode from '../../../hooks/useOnScreenShotMode';
 import EXSlot from '../DisplayHelper/EXSlot';
 import SkillStringIcon from '../DisplayHelper/SkillStringIcon';
-import { SenzaiSummandFormat, SlotDataFormat } from '../utils';
+import { SenzaiSummandFormat, slotCost, SlotDataFormat } from '../utils';
 
-const getCalculatedData = (card, senzaiSummand, slotData) => {
+const getCalculatedData = (card, senzaiSummand, slotData, exCards) => {
   const calcData = {};
   const mana = card.id ? slotData.mana : 0;
 
@@ -22,7 +23,7 @@ const getCalculatedData = (card, senzaiSummand, slotData) => {
   calcData.hp = Math.max(hp + senzaiSummand.hp, minimum);
   calcData.atk = Math.max(atk + senzaiSummand.atk, 0);
   calcData.damage = senzaiSummand.damage ?? 1;
-  calcData.cost = Math.ceil(Number.parseInt(card.cost, 10) * 0.8) + senzaiSummand.cost;
+  calcData.cost = slotCost(card, slotData, senzaiSummand.cost, exCards);
 
   // generate if ss exist
   calcData.cdf = [];
@@ -67,10 +68,11 @@ export default function SlotDataRow({
   const [open, setOpen] = React.useState(false);
   const { card } = useGetCard(id);
   const { isEnabled, md, rwd } = useOnScreenShotMode();
+  const sourceEXCards = useSelector((state) => state.cards.sourceEXCards);
 
   const calcData = React.useMemo(
-    () => getCalculatedData(card, senzaiSummand, slotData),
-    [card, senzaiSummand, slotData],
+    () => getCalculatedData(card, senzaiSummand, slotData, sourceEXCards),
+    [card, senzaiSummand, slotData, sourceEXCards],
   );
 
   const handleOpen = () => setOpen(true);
@@ -101,7 +103,10 @@ export default function SlotDataRow({
                   <small title="潛能的傷害倍率">{` ×${Number(calcData.damage.toFixed(3))}`}</small>
                 )}
               </p>
-              <p>{calcData.cost}</p>
+              <p>
+                {calcData.cost}
+                {idx !== 5 && slotData.bond === false && <small title="未套用羈絆減免"> (無羈絆)</small>}
+              </p>
               <p className={`${isEnabled ? 'hide' : ''}`}>
                 <CDColumnComponent cdArray={calcData.cdf} />
               </p>
@@ -177,7 +182,7 @@ export default function SlotDataRow({
           <p style={{ paddingTop: '2em', color: (mana > 200 ? 'green' : 'blue') }}>
             <b>
               +
-              {mana}
+              {id !== '-1' ? mana : 0}
             </b>
           </p>
         </div>

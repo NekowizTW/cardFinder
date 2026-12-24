@@ -21,11 +21,11 @@ const initialState = {
   teamSlot: Array.from(
     { length: 5 },
     () => ({
-      id: '-1', exas: false, szSlot: 10, mana: 0, exs: [],
+      id: '-1', exas: false, bond: true, szSlot: 10, mana: 200, exs: [],
     }),
   ),
   helperSlot: {
-    id: '-1', szSlot: 10, mana: 0, exs: [],
+    id: '-1', szSlot: 10, mana: 200, exs: [],
   },
   ...initCalculate,
 };
@@ -41,7 +41,7 @@ const teamReducer = createReducer(initialState, (builder) => {
     }))
     .addCase(SetTeamSlotData.fulfilled, (state, action) => {
       if (action.payload.index === 5) {
-        const { exas, ...helperSlot } = action.payload.slotData;
+        const { exas, bond, ...helperSlot } = action.payload.slotData;
         return {
           ...state,
           helperSlot,

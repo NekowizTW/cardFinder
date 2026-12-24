@@ -4,6 +4,7 @@ export const SlotDataFormat = PropTypes.shape({
   idx: PropTypes.number,
   id: PropTypes.string,
   exas: PropTypes.bool,
+  bond: PropTypes.bool,
   szSlot: PropTypes.number,
   mana: PropTypes.number,
   exs: PropTypes.arrayOf(PropTypes.string),
@@ -18,6 +19,18 @@ export const SenzaiSummandFormat = PropTypes.shape({
   damage: PropTypes.number,
   swap: PropTypes.bool,
 });
+
+// 羈絆 lowers only the card's own COST to 80%, rounded up. Each crystal then adds its
+// attachCost, and the 潛能 COST reductions apply on top.
+export function slotCost(card, { bond = true, exs = [] } = {}, senzaiCost = 0, exCards = []) {
+  if (!card.id) return 0;
+  const base = Number.parseInt(card.cost, 10);
+  const crystals = exs.reduce((sum, exId) => {
+    const attach = Number.parseInt(exCards.find(({ id }) => id === exId)?.attachCost, 10);
+    return sum + (Number.isNaN(attach) ? 0 : attach);
+  }, 0);
+  return (bond ? Math.ceil(base * 0.8) : base) + crystals + senzaiCost;
+}
 
 const clamp = (value, { min, max }) => Math.min(Math.max(value, min), max);
 
@@ -57,18 +70,18 @@ const clamp = (value, { min, max }) => Math.min(Math.max(value, min), max);
 */
 export function decode(code) {
   const reLead = /(L([\u4E00-\u9FFF]+)([・‧][\u4E00-\u9FFF]+)?((A\+?)|(S))\d+)/;
-  const reTeam = /(T\d+)(M\d+)?(S\d+)?(X)?(E\d+)?(E\d+)?(E\d+)?/gm;
+  const reTeam = /(T\d+)(M\d+)?(S\d+)?(X)?(B0)?(E\d+)?(E\d+)?(E\d+)?/gm;
   const reHelp = /(H\d+)(M\d+)?(S\d+)?(E\d+)?(E\d+)?(E\d+)?/;
   const team = {
     leaderEX: '',
     teamSlot: Array.from(
       { length: 5 },
       () => ({
-        id: '-1', exas: false, szSlot: 10, mana: 0, exs: [],
+        id: '-1', exas: false, bond: true, szSlot: 10, mana: 200, exs: [],
       }),
     ),
     helperSlot: {
-      id: '-1', szSlot: 10, mana: 0, exs: [],
+      id: '-1', szSlot: 10, mana: 200, exs: [],
     },
   };
 
@@ -80,7 +93,7 @@ export function decode(code) {
 
   // grab team
   let teamIndex = 0;
-  code.replace(reTeam, (match, id, mana, szSlot, exas, ...ex) => {
+  code.replace(reTeam, (match, id, mana, szSlot, exas, noBond, ...ex) => {
     if (teamIndex < 5) {
       team.teamSlot[teamIndex].id = id.substring(1);
       team.teamSlot[teamIndex].mana = mana
@@ -90,6 +103,7 @@ export function decode(code) {
         ? clamp(Number.parseInt(szSlot.substring(1), 10), { min: 0, max: 10 })
         : 10;
       team.teamSlot[teamIndex].exas = exas !== undefined;
+      team.teamSlot[teamIndex].bond = noBond === undefined;
       team.teamSlot[teamIndex].exs = ex
         .slice(0, 3)
         .filter((e) => e)
@@ -159,6 +173,7 @@ export function encode(team) {
       teammate.mana !== 0 ? `M${teammate.mana}` : ''
     }${teammate.szSlot !== 10 ? `S${teammate.szSlot}` : ''
     }${teammate.exas ? 'X' : ''
+    }${teammate.bond === false ? 'B0' : ''
     }${teammate.exs.map(encodeEx).join('')}`;
   };
 
