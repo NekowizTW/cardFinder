@@ -1,176 +1,131 @@
-import atkUp from './atkUp';
-import cdDown from './cdDown';
-import combatEffect from './combatEffect';
 import {
   conditionFlag,
   skillRelative,
 } from './ConditionFlag';
-import costDown from './costDown';
 import {
   globalFlag,
   groupGlobal,
   mindRelative,
   recoverRelative,
 } from './GlobalFlag';
-import hpUp from './hpUp';
+import { calculateSenzaiStats, isStatLike } from './senzaiStats';
 import { logDebug } from './utils';
+import { parseSenzaiEffects } from '../senzaiEffects';
 
-export default function CalculateHelper(team) {
-  // 1. variable initialize
+const HELPER = 5;
+
+const parsedByInfo = new Map();
+function parseCached(info) {
+  if (!parsedByInfo.has(info)) parsedByInfo.set(info, parseSenzaiEffects(info));
+  return parsedByInfo.get(info);
+}
+
+// The flag handlers below cover the 潛能 that are not team stats; stats come from senzaiStats.
+function senzaiFlags(szData, team, tar, debug) {
+  switch (szData.type) {
+    case 'EXP0':
+    case 'EXP上升':
+    case 'EXP和金幣上升':
+    case '契約經驗值上升':
+    case '寶箱出現率上升':
+    case '掉寶率上升':
+    case '減少難易度':
+    case '答題技能延長':
+    case '答題重置':
+    case '問題類型屬性提昇':
+    case '問題類型提昇':
+    case '防禦連鎖':
+    case '提升連鎖':
+      return globalFlag(szData, team, debug);
+    case '心眼':
+      return mindRelative(szData, team, debug);
+    case '戰鬥結束後HP回復':
+      return recoverRelative(szData, team, debug);
+    case 'HP‧攻擊力反轉':
+    case '九死一生':
+    case '更換精靈':
+    case '技能無效化':
+      return conditionFlag(szData, team, tar, debug);
+    case '答題技能強化':
+    case '特殊技能強化':
+      return skillRelative(szData, team, tar, debug);
+    default:
+      return [];
+  }
+}
+
+/**
+ * @param {object[]} team - six resolved slots (card fields plus `sz`, `exs`, `exasMode`)
+ * @param {{legend?: boolean}} options
+ */
+export default function CalculateHelper(team, { legend = false } = {}) {
   const errorSenzai = [];
-  const debug = import.meta.env.MODE === 'development';
-  const calculated = Array.from(
-    { length: team.length },
-    () => ({
-      hp: 0,
-      atk: 0,
-      cost: 0,
-      cdf: 0,
-      cds: 0,
-    }),
-  );
+  const debug = import.meta.env?.MODE === 'development';
   const certainFlags = [];
-  let globalFlags = {};
-  let effectArr = [];
-  let flagArr = [];
+  const globalFlagList = [];
 
-  // 2. prepare pure function
-  function handleEffectAndFlags(effect, targetIndex) {
-    const keys = Object.keys(effect);
+  const members = team.map((slot) => ({
+    present: !!slot.id,
+    prop: slot.prop ?? '',
+    prop2: slot.prop2 ?? '',
+    breed: slot.breed ?? '',
+    exasMode: !!slot.exasMode,
+    ssTypes: [slot.ssData?.type, slot.ss2Data?.type].filter(Boolean),
+    senzais: [...slot.sz, ...slot.exs].map(({ name, info, isLegend }) => {
+      const text = info || name;
+      const { effects, leftover } = parseCached(text);
+      if (isStatLike(leftover)) errorSenzai.push(`${name}: ${text}`);
+      // L 潛能 hold only in 傳奇型態, which senzaiStats decides per slot.
+      const legendOnly = isLegend
+        ? effects.map((effect) => ({ ...effect, when: [...effect.when, { legend: true }] }))
+        : effects;
+      return { name, effects: legendOnly };
+    }),
+  }));
 
-    if (keys.indexOf('global') >= 0) {
-      if (effect.global) {
-        globalFlags = groupGlobal(globalFlags, effect);
-      } else {
-        certainFlags.push(effect);
-      }
-    } else if (effect.target[targetIndex]) {
-      if (keys.indexOf('hp') >= 0) calculated[targetIndex].hp += effect.hp;
-      if (keys.indexOf('atk') >= 0) calculated[targetIndex].atk += effect.atk;
-      if (keys.indexOf('cost') >= 0) calculated[targetIndex].cost += effect.cost;
-      if (keys.indexOf('cdf') >= 0) calculated[targetIndex].cdf += effect.cdf;
-      if (keys.indexOf('cds') >= 0) calculated[targetIndex].cds += effect.cds;
-    }
-  }
-
-  function handleSenzai(szData, tar) {
-    let subEffectArr = [];
-    const subFlagArr = [];
-
-    switch (szData.type) {
-      case '攻擊力上升':
-      case '複屬性攻擊力上升':
-        subEffectArr = atkUp(szData, team, tar, debug);
-        break;
-      case 'HP上升':
-      case '複屬性HP上升':
-        subEffectArr = hpUp(szData, team, tar, debug);
-        break;
-      case '減少COST':
-        subEffectArr = costDown(szData, team, tar, debug);
-        break;
-      case '快速技能':
-        subEffectArr = cdDown(szData, team, tar, debug);
-        break;
-      case 'HP上升＆攻擊力下降':
-      case '提升傷害＆HP上升':
-      case '提升傷害＆HP下降':
-      case '攻擊力上升＆HP下降':
-      case '攻擊力和HP上升':
-      case '攻擊力與HP上升':
-      case '種族攻擊力和HP上升':
-      case '複屬性攻擊力和HP上升':
-      case '複屬性攻擊力與HP上升':
-        subEffectArr = combatEffect(szData, team, tar, debug);
-        break;
-      case 'EXP0':
-      case 'EXP上升':
-      case 'EXP和金幣上升':
-      case '契約經驗值上升':
-      case '寶箱出現率上升':
-      case '掉寶率上升':
-      case '減少難易度':
-      case '答題技能延長':
-      case '答題重置':
-      case '問題類型屬性提昇':
-      case '問題類型提昇':
-      case '防禦連鎖':
-      case '提升連鎖':
-        subEffectArr = globalFlag(szData, team, debug);
-        break;
-      case '心眼':
-        subEffectArr = mindRelative(szData, team, debug);
-        break;
-      case '戰鬥結束後HP回復':
-        subEffectArr = recoverRelative(szData, team, debug);
-        break;
-      case 'HP‧攻擊力反轉':
-      case '九死一生':
-      case '更換精靈':
-      case '減輕屬性傷害':
-      case '減輕種族傷害':
-        subEffectArr = conditionFlag(szData, team, tar, debug);
-        break;
-      case '答題技能強化':
-      case '特殊技能強化':
-        subEffectArr = skillRelative(szData, team, tar, debug);
-        break;
-      default:
-        break;
-    }
-
-    for (const subEffect of subEffectArr) {
-      for (const [key, value] of Object.entries(subEffect)) {
-        if (typeof value === 'undefined' || Number.isNaN(value)) {
-          throw new Error(`NaN Value Appeared in key: ${key}`);
-        }
-      }
-    }
-    effectArr = [...effectArr, ...subEffectArr];
-
-    for (const subFlag of subFlagArr) {
-      for (const [key, value] of Object.entries(subFlag)) {
-        if (typeof value === 'undefined') {
-          throw new Error(`NaN Value Appeared in key: ${key}`);
-        }
-      }
-    }
-    flagArr = [...flagArr, ...subFlagArr];
-  }
-
-  for (const [tar, teamSlot] of team.entries()) {
-    const sz = [...teamSlot.sz, ...teamSlot.exs];
-
-    for (const szData of sz) {
-      const updatedSzData = szData.info.length !== 0
-        ? szData
-        : { ...szData, info: szData.name };
-
+  team.forEach((slot, tar) => {
+    const legendActive = legend && tar !== HELPER;
+    const active = [...slot.sz, ...slot.exs].filter((szData) => !szData.isLegend || legendActive);
+    active.forEach((szData) => {
+      const updatedSzData = szData.info.length !== 0 ? szData : { ...szData, info: szData.name };
       try {
-        if (debug) {
-          logDebug('index/pending', szData, debug);
-        }
-        handleSenzai(updatedSzData, tar);
+        senzaiFlags(updatedSzData, team, tar, debug).forEach((flag) => {
+          Object.entries(flag).forEach(([key, value]) => {
+            if (typeof value === 'undefined' || Number.isNaN(value)) {
+              throw new Error(`NaN Value Appeared in key: ${key}`);
+            }
+          });
+          if (flag.global) globalFlagList.push({ ...flag, owner: tar });
+          else certainFlags.push({ ...flag, owner: tar, source: updatedSzData.info });
+        });
       } catch (e) {
         // eslint-disable-next-line no-console
         console.error(`Parsing error on senzai ${updatedSzData.name}(${updatedSzData.info}): ${e}`);
         errorSenzai.push(`${updatedSzData.name}: ${updatedSzData.info}`);
       }
-    }
-  }
-
-  effectArr.forEach((effect, index) => {
-    handleEffectAndFlags(effect, index);
+    });
   });
 
+  const withoutHelper = calculateSenzaiStats(members, { legend, withHelper: false });
+  const withHelper = calculateSenzaiStats(members, { legend, withHelper: true });
+  const groupFlags = (flags) => flags.reduce((acc, flag) => groupGlobal(acc, flag), {});
+  const globalFlags = {
+    withoutHelper: groupFlags(globalFlagList.filter(({ owner }) => owner !== HELPER)),
+    withHelper: groupFlags(globalFlagList),
+  };
+
   logDebug('index/statistics', {
-    calculated, globalFlags, certainFlags, errorSenzai,
+    withoutHelper, withHelper, globalFlags, certainFlags, errorSenzai,
   }, debug);
 
+  // Every result comes in two versions: the in-game team screen, before a helper is picked, and
+  // the quest, with the helper counted. certainFlags carry `owner` for the same split.
   return {
-    calculated,
+    calculated: withoutHelper.calculated,
+    calculatedWithHelper: withHelper.calculated,
+    conditional: { withoutHelper: withoutHelper.conditional, withHelper: withHelper.conditional },
     globalFlags,
     certainFlags,
-    errorSenzai,
+    errorSenzai: [...new Set(errorSenzai)],
   };
 }

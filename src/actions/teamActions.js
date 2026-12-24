@@ -1,4 +1,4 @@
-import { createAsyncThunk } from '@reduxjs/toolkit';
+import { createAction, createAsyncThunk } from '@reduxjs/toolkit';
 
 import CalculateHelper from '../helper/CalculateHelper';
 import {
@@ -26,36 +26,46 @@ export const SetLeaderEXData = createAsyncThunk(
   async ({ leaderEX }) => ({ leaderEX }),
 );
 
+// Show the quest view (helper counted) instead of the in-game team screen.
+export const SetHelperMode = createAction('team/setHelperMode');
+
+export const SetLegendMode = createAsyncThunk(
+  'team/setLegendMode',
+  async ({ legend }) => ({ legend }),
+);
+
 export const UpdateCalculation = createAsyncThunk(
   'team/updateCalculation',
-  async ({ team }, { getState, rejectWithValue }) => {
+  async ({ team, legend }, { getState, rejectWithValue }) => {
     const { sourceCards, sourceEXCards, sourceSenzais } = getState().cards;
     if (sourceCards.length === 0) return rejectWithValue('not ready');
+
+    const findSenzai = (szName) => sourceSenzais.find((senzai) => senzai.name === szName)
+      || senzaiNotFoundTemplate;
 
     const remapTeam = team.map((teamSlot) => {
       const targetCard = sourceCards.find((card) => card.id === teamSlot.id)
         || cardNotFoundTemplate;
-      const targetSenzais = targetCard?.senzaiArr.map(
-        (szName) => sourceSenzais.find((senzai) => senzai.name === szName)
-          || senzaiNotFoundTemplate,
-      ) ?? [];
+      const unlocked = targetCard.senzaiArr.slice(0, teamSlot.szSlot ?? 10).map(findSenzai);
+      const legendSenzais = (targetCard.senzaiLArr ?? [])
+        .map((szName) => ({ ...findSenzai(szName), isLegend: true }));
       const targetEXs = teamSlot.exs.map((ex) => {
         const targetEXCard = sourceEXCards.find((exCard) => exCard.id === ex)
           || exCardNotFoundTemplate;
-        return sourceSenzais.find((senzai) => senzai.name === targetEXCard.senzai_1)
-          || senzaiNotFoundTemplate;
+        return findSenzai(targetEXCard.senzai_1);
       });
 
       return {
         ...targetCard,
-        sz: targetSenzais,
+        exasMode: !!teamSlot.exas && !!targetCard.EXASData,
+        sz: [...unlocked, ...legendSenzais],
         exs: targetEXs,
       };
     });
 
     return {
       isCalculated: true,
-      ...CalculateHelper(remapTeam),
+      ...CalculateHelper(remapTeam, { legend }),
     };
   },
 );

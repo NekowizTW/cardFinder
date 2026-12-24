@@ -44,11 +44,14 @@ const conditionalFlagList = [
   },
   {
     name: 'defend from enermy status skill',
-    regex: /使敵方技能的(\S+)失效/,
+    regex: /使敵方技能的?(\S+?)失效/,
     handler: ({ info }, team, tar) => {
       const flag = initFlag(team.length, 'skillDefense');
       flag.target[tar] = true;
-      flag.skillDefense = fetchValFromInfo(info, /使敵方技能的(\S+)失效/).split('、');
+      // 「特殊技能、答題技能封印」 and 「特殊‧答題技能封印」 leave 封印 off the first item.
+      flag.skillDefense = fetchValFromInfo(info, /使敵方技能的?(\S+?)失效/)
+        .split(/[、‧]/)
+        .map((item) => (/^(特殊|答題)(技能)?$/.test(item) ? `${item.slice(0, 2)}技能封印` : item));
       return flag;
     },
   },
@@ -59,47 +62,6 @@ const conditionalFlagList = [
       const flag = initFlag(team.length, 'skillDefense');
       flag.target[tar] = true;
       flag.skillDefense = ['強制前進'];
-      return flag;
-    },
-  },
-  {
-    name: 'defend direct damage from prop enermy by ratio',
-    regex: /減輕\d+%(\S+)屬性傷害/,
-    handler: ({ elmts, ratio }, team, tar) => {
-      const flag = initFlag(team.length, 'propDefense');
-      flag.target[tar] = true;
-      flag.propDefense = {
-        elmts,
-        ratio: strToInt(ratio),
-      };
-      return flag;
-    },
-  },
-  {
-    name: 'defend direct damage from prop enermy by constant',
-    regex: /減輕\d+點(\S+)屬性傷害/,
-    handler: ({ elmts, const: val }, team, tar) => {
-      const flag = initFlag(team.length, 'propDefense');
-      flag.target[tar] = true;
-      flag.propDefense = {
-        elmts: elmts.split(''),
-        const: strToInt(val),
-      };
-      return flag;
-    },
-  },
-  {
-    name: 'defend direct damage from breed enermy by ratio',
-    regex: /減輕\d+%(\S+)敵人造成的傷害/,
-    handler: ({
-      breed, breed1, breed2, ratio,
-    }, team, tar) => {
-      const flag = initFlag(team.length, 'breedDefense');
-      flag.target[tar] = true;
-      flag.breedDefense = {
-        breed: mutualInput(breed, breed1, breed2),
-        ratio: Number.parseInt(ratio, 10),
-      };
       return flag;
     },
   },
@@ -437,10 +399,20 @@ export function skillRelative(szData, team, tar, debug = false) {
     return { name, flag };
   });
 
-  const statistics = [...asFlagArr, ...ssFlagArr]
-    .map(({ flag }) => flag)
-    .filter((flag) => !!flag)
-    .flatMap((flag) => (Array.isArray(flag) ? flag : [flag]));
+  // One flag per skill and 潛能: several handlers can match one description, and one no handler
+  // knows still enhances the skill it names.
+  const firstOr = (flagArr, key, named) => {
+    const found = flagArr.find(({ flag }) => !!flag)?.flag;
+    if (found || !named) return found;
+    const flag = initFlag(team.length, key);
+    flag.target[tar] = true;
+    flag[key] = {};
+    return flag;
+  };
+  const statistics = [
+    firstOr(asFlagArr, 'asUp', asTypes.some((asType) => szData.info.includes(`「${asType}」`))),
+    firstOr(ssFlagArr, 'ssUp', szData.info.includes(`「${team[tar].ssData.type}」`)),
+  ].filter((flag) => !!flag);
 
   logDebug('skillRelative/statistics', { szData, team, statistics }, debug);
 

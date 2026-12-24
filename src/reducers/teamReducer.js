@@ -1,19 +1,23 @@
 import { createReducer } from '@reduxjs/toolkit';
 
 import {
-  RestoreTeam, SetLeaderEXData, SetTeamSlotData, UpdateCalculation,
+  RestoreTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, UpdateCalculation,
 } from '../actions/teamActions';
 
 const initCalculate = {
   isCalculated: true,
   calculated: [],
-  globalFlags: {},
+  calculatedWithHelper: [],
+  conditional: { withoutHelper: [], withHelper: [] },
+  globalFlags: { withoutHelper: {}, withHelper: {} },
   certainFlags: [],
   errorSenzai: [],
 };
 
 const initialState = {
   leaderEX: '',
+  legend: false,
+  withHelper: false,
   teamSlot: Array.from(
     { length: 5 },
     () => ({
@@ -55,13 +59,18 @@ const teamReducer = createReducer(initialState, (builder) => {
       ...state,
       leaderEX: action.payload.leaderEX,
     }))
+    .addCase(SetLegendMode.fulfilled, (state, action) => ({
+      ...state,
+      legend: action.payload.legend,
+      isCalculated: false,
+    }))
+    .addCase(SetHelperMode, (state, action) => ({
+      ...state,
+      withHelper: action.payload,
+    }))
     .addCase(UpdateCalculation.fulfilled, (state, action) => ({
       ...state,
-      isCalculated: action.payload.isCalculated,
-      calculated: action.payload.calculated,
-      globalFlags: action.payload.globalFlags,
-      certainFlags: action.payload.certainFlags,
-      errorSenzai: action.payload.errorSenzai,
+      ...action.payload,
     }))
     .addCase(UpdateCalculation.rejected, (state, action) => {
       console.error({ state, action });

@@ -138,9 +138,10 @@ const questionConfigList = [
     handler: ({ info, elmts }, team) => {
       const flag = initFlag(team.length, 'questionProp');
       flag.global = true;
+      const effectValue = fetchValFromInfo(info, /（效果值：(\S+)）/);
       flag.questionPropUp = {
         prop: elmts,
-        cnt: fullWidthNumber2Integer(fetchValFromInfo(info, /（效果值：(\S+)）/)) ?? 1,
+        cnt: effectValue ? fullWidthNumber2Integer(effectValue) : 1,
       };
       return flag;
     },
@@ -165,7 +166,7 @@ const chainEffectList = [
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'chainSecure');
       flag.global = true;
-      flag.chainSecure = '一二三四五'.indexOf(fetchValFromInfo(info, /僅限(\S)次/)) + 1;
+      flag.chainSecure = '一二三四五六七八九十'.indexOf(fetchValFromInfo(info, /僅限(\S)次/)) + 1;
       return flag;
     },
   },
@@ -229,11 +230,10 @@ const recoverAtEndList = [
     regex: /戰鬥結束後回復全體隊友\d+%HP/,
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'recoverAtEnd');
-      flag.target = Array.from(new Array(team.length), () => true);
+      flag.global = true;
       flag.recoverAtEnd = {
         ratio: strToInt(fetchValFromInfo(info, /(\d+)%HP/)),
       };
-      if (team.length === 6) flag.target[5] = false;
       return flag;
     },
   },

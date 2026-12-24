@@ -15,6 +15,8 @@ export const SenzaiSummandFormat = PropTypes.shape({
   cost: PropTypes.number,
   cdf: PropTypes.number,
   cds: PropTypes.number,
+  damage: PropTypes.number,
+  swap: PropTypes.bool,
 });
 
 const clamp = (value, { min, max }) => Math.min(Math.max(value, min), max);

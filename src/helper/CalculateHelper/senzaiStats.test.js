@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+/* eslint-disable import-x/extensions -- Node's test runner needs the extensions */
+import { calculateSenzaiStats } from './senzaiStats.js';
+import { parseSenzaiEffects } from '../senzaiEffects.js';
+/* eslint-enable import-x/extensions */
+
+const member = (prop, prop2 = '', breed = '戰士', infos = [], extra = {}) => ({
+  present: true,
+  prop,
+  prop2,
+  breed,
+  exasMode: false,
+  ssTypes: [],
+  senzais: infos.map((info) => ({ name: info, effects: parseSenzaiEffects(info).effects })),
+  ...extra,
+});
+const empty = () => ({ ...member(''), present: false });
+const team = (...slots) => [...slots, ...Array(6 - slots.length).fill(null).map(empty)];
+const atkOf = (result) => result.calculated.map(({ atk }) => atk);
+
+test('ally buff reaches matching members, leader bonus only when the owner leads', () => {
+  const buff = '火屬性隊友的攻擊力上升300點，若為隊長時又再提升300點';
+  const asLeader = calculateSenzaiStats(
+    team(member('火', '', '戰士', [buff]), member('火'), member('水')),
+  );
+  assert.deepEqual(atkOf(asLeader), [600, 600, 0, 0, 0, 0]);
+
+  const asMember = calculateSenzaiStats(
+    team(member('火'), member('火', '', '戰士', [buff]), member('水')),
+  );
+  assert.deepEqual(atkOf(asMember), [300, 300, 0, 0, 0, 0]);
+});
+
+test('helper counts only with withHelper, as giver and as receiver', () => {
+  const slots = team(member('火', '', '戰士', ['隊友的攻擊力上升100點']), member('水'));
+  slots[5] = member('雷', '', '術士', ['隊友的HP上升500點']);
+
+  const screen = calculateSenzaiStats(slots, { withHelper: false });
+  assert.deepEqual(atkOf(screen), [100, 100, 0, 0, 0, 0]);
+  assert.equal(screen.calculated[0].hp, 0);
+
+  const quest = calculateSenzaiStats(slots, { withHelper: true });
+  assert.deepEqual(atkOf(quest), [100, 100, 0, 0, 0, 100]);
+  assert.deepEqual(quest.calculated.map(({ hp }) => hp), [500, 500, 0, 0, 0, 500]);
+});
+
+test('breed, sub attribute, pure attribute and mode filters', () => {
+  const slots = team(
+    member('火', '', '神族', ['神族、戰士的攻擊力上升100點', '複屬性為水屬性的隊友攻擊力上升10點']),
+    member('火', '水', '戰士', ['純屬性「火」全體隊友的攻擊力上升1點']),
+    member('水', '', '魔族', ['EX-AS型態的全體隊友HP上升7點'], { exasMode: true }),
+  );
+  const result = calculateSenzaiStats(slots);
+  assert.deepEqual(atkOf(result), [101, 110, 0, 0, 0, 0]);
+  assert.deepEqual(result.calculated.map(({ hp }) => hp), [0, 0, 7, 0, 0, 0]);
+});
+
+test('undecidable conditions are listed, not summed; legend decides 傳奇型態時', () => {
+  const slots = team(member('火', '', '戰士', ['僅於一般地區提升500點攻擊力', '傳奇型態時隊友的攻擊力上升200點']));
+
+  const normal = calculateSenzaiStats(slots, { legend: false });
+  assert.equal(normal.calculated[0].atk, 0);
+  assert.deepEqual(normal.conditional.map(({ reasons }) => reasons[0]), ['僅於一般地區', '傳奇型態時']);
+
+  const legend = calculateSenzaiStats(slots, { legend: true });
+  assert.equal(legend.calculated[0].atk, 200);
+  assert.equal(legend.conditional.length, 1);
+});
+
+test('attribute-count tiers add up to the reached tier', () => {
+  const tiered = '根據隊伍中包含的屬性數量，提升火屬性全體隊友的攻擊力（1個以上：100，3個以上：250，5個：500）';
+  const threeProps = team(member('火', '光', '戰士', [tiered]), member('水'));
+  assert.equal(calculateSenzaiStats(threeProps).calculated[0].atk, 250);
+});
+
+test('cost, quick skill, damage multipliers add up, reduction is per card and capped', () => {
+  const slots = team(member('火', '', '戰士', [
+    '減少300HP，隊伍COST-15',
+    '縮短首次發動特殊技能回合數2回合',
+    '將給予敵方的傷害變為1.1倍，並減少500點HP',
+    '將給予敵方的傷害變為1.2倍，並增加500點HP',
+    '減輕60%火屬性傷害',
+    '減輕50%火、水屬性傷害',
+    '減輕500點全屬性傷害',
+  ]), member('水'));
+  const { calculated: [leader, second] } = calculateSenzaiStats(slots);
+  assert.equal(leader.cost, -15);
+  assert.equal(leader.cdf, -2);
+  assert.equal(leader.hp, -300);
+  assert.ok(Math.abs(leader.damage - 1.3) < 1e-9);
+  assert.deepEqual(leader.reduce.props.火, { '%': 100, 點: 500 });
+  assert.deepEqual(leader.reduce.props.水, { '%': 50, 點: 500 });
+  assert.deepEqual(second.reduce, { props: {}, breeds: {} });
+});
+
+test('HP‧攻擊力反轉 marks only its owner', () => {
+  const slots = team(member('火', '', '戰士', ['HP與攻擊力的值對調（潛在能力的上升值不會對調)，隊伍COST-20']), member('水'));
+  const { calculated } = calculateSenzaiStats(slots);
+  const swapAndCost = calculated.slice(0, 2).map(({ swap, cost }) => [swap, cost]);
+  assert.deepEqual(swapAndCost, [[true, -20], [false, 0]]);
+});
+
+test('in-battle clauses are listed as notes next to the stat they come with', () => {
+  const slots = team(member('火', '', '戰士', ['傳奇型態時攻擊力上升2000點、所承受傷害變為1.5倍、無法受到回復']));
+  const { calculated, conditional } = calculateSenzaiStats(slots, { legend: true });
+  assert.equal(calculated[0].atk, 2000);
+  assert.deepEqual(conditional.map(({ effect }) => effect.text), ['所承受傷害變為1.5倍', '無法受到回復']);
+});
+
+test('a helper never counts as being in 傳奇型態 by the team switch', () => {
+  const slots = team(member('火'));
+  slots[5] = member('火', '', '戰士', ['傳奇型態時隊友的攻擊力上升200點']);
+  const options = { legend: true, withHelper: true };
+  const { calculated, conditional } = calculateSenzaiStats(slots, options);
+  assert.equal(calculated[0].atk, 0);
+  assert.match(conditional[0].reasons[0], /援助者倒下替補/);
+});
+
+test('crystal bonus for its bearer as leader or helper', () => {
+  const crystal = '提升隊伍中術士種族的全體隊友150點攻擊力，裝備此結晶之精靈若為隊長或援助者，則攻擊力上升300點';
+  const leader = calculateSenzaiStats(
+    team(member('火', '', '術士', [crystal]), member('水', '', '術士')),
+  );
+  assert.deepEqual(atkOf(leader), [450, 150, 0, 0, 0, 0]);
+  const second = calculateSenzaiStats(
+    team(member('水', '', '術士'), member('火', '', '術士', [crystal])),
+  );
+  assert.deepEqual(atkOf(second), [150, 150, 0, 0, 0, 0]);
+});

@@ -5,303 +5,123 @@ import PropTypes from 'prop-types';
 import './styles.scss';
 import { WikiImage } from '../../../components';
 
-const noteObj = {
-  deathEscape: { fmt: '九死一生', image: 'Senzai_Konki.png' },
-  breedDefense: { fmt: '減輕種族傷害', image: 'Senzai_Shield_Breed.png' },
-  propDefense: {
-    fmt: '減輕屬性傷害',
-    火: { fmt: '減輕火屬性傷害', image: 'Senzai_Shield_F.png' },
-    水: { fmt: '減輕水屬性傷害', image: 'Senzai_Shield_W.png' },
-    雷: { fmt: '減輕雷屬性傷害', image: 'Senzai_Shield_T.png' },
-    光: { fmt: '減輕光屬性傷害', image: 'Senzai_Shield_DL.png' },
-    闇: { fmt: '減輕闇屬性傷害', image: 'Senzai_Shield_DL.png' },
-    火水: { fmt: '減輕火水屬性傷害', image: 'Senzai_Shield_FW.png' },
-    火雷: { fmt: '減輕火雷屬性傷害', image: 'Senzai_Shield_FT.png' },
-    水雷: { fmt: '減輕水雷屬性傷害', image: 'Senzai_Shield_WT.png' },
-    闇光: { fmt: '減輕闇光屬性傷害', image: 'Senzai_Shield_DL.png' },
-    光闇: { fmt: '減輕闇光屬性傷害', image: 'Senzai_Shield_DL.png' },
-    火水雷: { fmt: '減輕火水雷屬性傷害', image: 'Senzai_Shield_FWT.png' },
-    火水雷闇光: {
-      fmt: '減輕火水雷闇光屬性傷害',
-      image: 'Senzai_Shield_FWTDL.png',
-    },
-  },
-  skillDefense: { fmt: '使敵方狀態技能失效', image: 'Senzai_Invalidate.png' },
-  recoverAtEnd: { fmt: '戰鬥結束後回復', image: 'Senzai_Recover.png' },
-  memberChange: { fmt: '戰鬥期間可被替換', image: 'Senzai_更換精靈.png' },
-  HPATKSwap: { fmt: 'HP與攻擊力的值對調', image: 'ExAwake_HP‧攻擊力反轉.png' },
-  asUp: { fmt: '答題技能效果增益', image: 'Senzai_AS.png' },
-  ssUp: { fmt: '特殊技能效果增益', image: 'ExAwake_SP.png' },
-};
+const SLOT_NAMES = ['隊長(1)', '隊員(2)', '隊員(3)', '隊員(4)', '隊員(5)', '援助'];
 
-function groupByTarget(flags) {
-  return Array.from(Array(6), (_, idx) => flags.filter((flag) => flag.target[idx]));
+// One row per flag key. `chips` gives short labels shown as tags; `text` gives a full sentence.
+// `unique` merges a member's repeated labels, which several 潛能 can grant at once.
+const ROWS = [
+  {
+    key: 'deathEscape',
+    fmt: '九死一生',
+    image: 'Senzai_Konki.png',
+    chips: ({ deathEscape }) => [`HP${deathEscape.condition}%↑時${deathEscape.probability}%存活`],
+  },
+  {
+    key: 'skillDefense',
+    fmt: '使敵方狀態技能失效',
+    image: 'Senzai_Invalidate.png',
+    chips: ({ skillDefense }) => skillDefense,
+    unique: true,
+  },
+  {
+    key: 'recoverAtEnd',
+    fmt: '戰鬥結束後回復',
+    image: 'Senzai_Recover.png',
+    chips: ({ recoverAtEnd }) => [`${recoverAtEnd.ratio}%`],
+  },
+  {
+    key: 'memberChange',
+    fmt: '戰鬥期間可被替換',
+    image: 'Senzai_更換精靈.png',
+    chips: ({ memberChange }) => [memberChange === 'auto' ? '自動' : '手動'],
+  },
+  {
+    key: 'HPATKSwap',
+    fmt: 'HP與攻擊力的值對調',
+    image: 'ExAwake_HP‧攻擊力反轉.png',
+    chips: () => ['對調'],
+    unique: true,
+  },
+  {
+    key: 'asUp',
+    fmt: '答題技能強化',
+    image: 'Senzai_AS.png',
+    text: ({ source }) => source,
+  },
+  {
+    key: 'ssUp',
+    fmt: '特殊技能強化',
+    image: 'ExAwake_SP.png',
+    text: ({ source }) => source,
+  },
+];
+
+function Cell({ row, effects }) {
+  if (row.text) {
+    return effects.map((effect, i) => (
+      // eslint-disable-next-line react/no-array-index-key -- flags have no id
+      <p key={i} className="senzaiText">{row.text(effect)}</p>
+    ));
+  }
+  const chips = effects.flatMap(row.chips);
+  return (
+    <div className="senzaiChips">
+      {(row.unique ? [...new Set(chips)] : chips).map((chip, i) => (
+        // eslint-disable-next-line react/no-array-index-key -- repeated chips are distinct effects
+        <span key={i} className="senzaiChip">{chip}</span>
+      ))}
+    </div>
+  );
 }
 
-export default function CertainSenzai({ certainFlags }) {
-  const tableHeader = [
-    '潛能類型',
-    '隊長(1)',
-    '隊員(2)',
-    '隊員(3)',
-    '隊員(4)',
-    '隊員(5)',
-    '援助',
-  ];
-  const grouped = {
-    deathEscape: certainFlags.filter((o) => o.deathEscape !== undefined),
-    breedDefense: certainFlags.filter((o) => o.breedDefense !== undefined),
-    propDefense: certainFlags.filter((o) => o.propDefense !== undefined),
-    skillDefense: certainFlags.filter((o) => o.skillDefense !== undefined),
-    recoverAtEnd: certainFlags.filter((o) => o.recoverAtEnd !== undefined),
-    memberChange: certainFlags.filter((o) => o.memberChange !== undefined),
-    HPATKSwap: certainFlags.filter((o) => o.HPATKSwap !== undefined),
-  };
+const rowShape = PropTypes.shape({
+  key: PropTypes.string,
+  fmt: PropTypes.string,
+  image: PropTypes.string,
+  chips: PropTypes.func,
+  text: PropTypes.func,
+  unique: PropTypes.bool,
+});
+
+Cell.propTypes = {
+  row: rowShape.isRequired,
+  // eslint-disable-next-line react/forbid-prop-types
+  effects: PropTypes.arrayOf(PropTypes.object).isRequired,
+};
+
+export default function CertainSenzai({ certainFlags, withHelper }) {
+  const slotNames = withHelper ? SLOT_NAMES : SLOT_NAMES.slice(0, 5);
+  const rows = ROWS
+    .map((row) => [row, certainFlags.filter((flag) => flag[row.key] !== undefined)])
+    .filter(([, flags]) => flags.length !== 0);
+  if (rows.length === 0) return <p>無</p>;
 
   return (
     <div className="certainFlags">
       <table className="pure-table pure-table-bordered rwdtable">
         <thead>
           <tr>
-            {tableHeader.map((name) => (
-              <th key={`th-${name}`}>{name}</th>
-            ))}
+            <th>潛能類型</th>
+            {slotNames.map((name) => <th key={name}>{name}</th>)}
           </tr>
         </thead>
         <tbody>
-          {grouped.deathEscape.length !== 0 && (
-            <tr>
-              <td data-label={tableHeader[0]}>{noteObj.deathEscape.fmt}</td>
-              {Object.entries(groupByTarget(grouped.deathEscape)).map(
-                ([tar, effects]) => (
-                  <td
-                    key={`deathEscape-${tar}`}
-                    data-label={
-                      effects.length !== 0 ? tableHeader[tar + 1] : ''
-                    }
-                  >
-                    {Object.entries(effects).map(([i, effect]) => (
-                      <div key={`deathEscape-${tar}-${i}`}>
-                        <WikiImage
-                          filename={noteObj.deathEscape.image}
-                          height={24}
-                          width={24}
-                        />
-                        <p
-                          style={{
-                            verticalAlign: 'middle',
-                            display: 'inline-block',
-                          }}
-                        >
-                          {`HP${effect.deathEscape.condition}%↑`}
-                          <br />
-                          {`${effect.deathEscape.probability}%機率`}
-                        </p>
-                      </div>
-                    ))}
+          {rows.map(([row, flags]) => (
+            <tr key={row.key}>
+              <td className="senzaiRowName" data-label="潛能類型">
+                <WikiImage filename={row.image} height={24} width={24} />
+                {row.fmt}
+              </td>
+              {slotNames.map((name, tar) => {
+                const effects = flags.filter((flag) => flag.target[tar]);
+                return (
+                  <td key={name} data-label={effects.length !== 0 ? name : ''}>
+                    {effects.length !== 0 && <Cell effects={effects} row={row} />}
                   </td>
-                ),
-              )}
+                );
+              })}
             </tr>
-          )}
-          {grouped.breedDefense.length !== 0 && (
-            <tr>
-              <td data-label={tableHeader[0]}>{noteObj.breedDefense.fmt}</td>
-              {Object.entries(groupByTarget(grouped.breedDefense)).map(
-                ([tar, effects]) => (
-                  <td
-                    key={`breedDefense-${tar}`}
-                    data-label={
-                      effects.length !== 0 ? tableHeader[tar + 1] : ''
-                    }
-                  >
-                    {Object.entries(effects).map(([i, effect]) => (
-                      <div key={`breedDefense-${tar}-${i}`}>
-                        {Object.entries(effect.breedDefense.breed).map(
-                          ([idx, breed]) => (
-                            <div key={`breedDefense-${tar}-${i}-${idx}`}>
-                              <WikiImage
-                                filename={noteObj.breedDefense.image}
-                                height={24}
-                                width={24}
-                              />
-                              <p
-                                style={{
-                                  verticalAlign: 'middle',
-                                  display: 'inline-block',
-                                }}
-                              >
-                                {`${breed}: ${effect.breedDefense.ratio}%`}
-                              </p>
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    ))}
-                  </td>
-                ),
-              )}
-            </tr>
-          )}
-          {grouped.propDefense.length !== 0 && (
-            <tr>
-              <td data-label={tableHeader[0]}>{noteObj.propDefense.fmt}</td>
-              {Object.entries(groupByTarget(grouped.propDefense)).map(
-                ([tar, effects]) => (
-                  <td
-                    key={`propDefense-${tar}`}
-                    data-label={
-                      effects.length !== 0 ? tableHeader[tar + 1] : ''
-                    }
-                  >
-                    {Object.entries(effects).map(([i, effect]) => (
-                      <div key={`propDefense-${tar}-${i}`}>
-                        <WikiImage
-                          height={24}
-                          width={24}
-                          filename={
-                            noteObj.propDefense[effect.propDefense.elmts].image
-                          }
-                        />
-                        <p
-                          style={{
-                            verticalAlign: 'middle',
-                            display: 'inline-block',
-                          }}
-                        >
-                          {effect.propDefense.ratio !== undefined
-                            ? `${effect.propDefense.ratio}%`
-                            : `${effect.propDefense.const}點`}
-                        </p>
-                      </div>
-                    ))}
-                  </td>
-                ),
-              )}
-            </tr>
-          )}
-          {grouped.skillDefense.length !== 0 && (
-            <tr>
-              <td data-label={tableHeader[0]}>{noteObj.skillDefense.fmt}</td>
-              {Object.entries(groupByTarget(grouped.skillDefense)).map(
-                ([tar, effects]) => (
-                  <td
-                    key={`skillDefense-${tar}`}
-                    data-label={
-                      effects.length !== 0 ? tableHeader[tar + 1] : ''
-                    }
-                  >
-                    {Object.entries(effects).map(([i, effect]) => (
-                      <div key={`skillDefense-${tar}-${i}`}>
-                        {Object.entries(effect.skillDefense).map(
-                          ([idx, type]) => (
-                            <div key={`skillDefense-${tar}-${i}-${idx}`}>
-                              <WikiImage
-                                filename={noteObj.skillDefense.image}
-                                height={24}
-                                width={24}
-                              />
-                              <p
-                                style={{
-                                  verticalAlign: 'middle',
-                                  display: 'inline-block',
-                                }}
-                              >
-                                {`${type}`}
-                              </p>
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    ))}
-                  </td>
-                ),
-              )}
-            </tr>
-          )}
-          {grouped.recoverAtEnd.length !== 0 && (
-            <tr>
-              <td data-label={tableHeader[0]}>{noteObj.recoverAtEnd.fmt}</td>
-              {Object.entries(groupByTarget(grouped.recoverAtEnd)).map(
-                ([tar, effects]) => (
-                  <td
-                    key={`recoverAtEnd-${tar}`}
-                    data-label={
-                      effects.length !== 0 ? tableHeader[tar + 1] : ''
-                    }
-                  >
-                    {Object.entries(effects).map(([i, effect]) => (
-                      <div key={`recoverAtEnd-${tar}-${i}`}>
-                        <WikiImage
-                          filename={noteObj.recoverAtEnd.image}
-                          height={24}
-                          width={24}
-                        />
-                        <p
-                          style={{
-                            verticalAlign: 'middle',
-                            display: 'inline-block',
-                          }}
-                        >
-                          {`${effect.recoverAtEnd.ratio}%`}
-                        </p>
-                      </div>
-                    ))}
-                  </td>
-                ),
-              )}
-            </tr>
-          )}
-          {grouped.memberChange.length !== 0 && (
-            <tr>
-              <td data-label={tableHeader[0]}>{noteObj.memberChange.fmt}</td>
-              {Object.entries(groupByTarget(grouped.memberChange)).map(
-                ([tar, effects]) => (
-                  <td
-                    key={`memberChange-${tar}`}
-                    data-label={
-                      effects.length !== 0 ? tableHeader[tar + 1] : ''
-                    }
-                  >
-                    {Object.entries(effects).map(([i]) => (
-                      <div key={`memberChange-${tar}-${i}`}>
-                        <WikiImage
-                          filename={noteObj.memberChange.image}
-                          height={24}
-                          width={24}
-                        />
-                      </div>
-                    ))}
-                  </td>
-                ),
-              )}
-            </tr>
-          )}
-          {grouped.HPATKSwap.length !== 0 && (
-            <tr>
-              <td data-label={tableHeader[0]}>{noteObj.HPATKSwap.fmt}</td>
-              {Object.entries(groupByTarget(grouped.HPATKSwap)).map(
-                ([tar, effects]) => (
-                  <td
-                    key={`HPATKSwap-${tar}`}
-                    data-label={
-                      effects.length !== 0 ? tableHeader[tar + 1] : ''
-                    }
-                  >
-                    {Object.entries(effects).map(([i]) => (
-                      <p key={`HPATKSwap-${tar}-${i}`}>
-                        <WikiImage
-                          height={24}
-                          src={noteObj.HPATKSwap.image}
-                          width={24}
-                        />
-                      </p>
-                    ))}
-                  </td>
-                ),
-              )}
-            </tr>
-          )}
+          ))}
         </tbody>
       </table>
     </div>
@@ -311,4 +131,5 @@ export default function CertainSenzai({ certainFlags }) {
 CertainSenzai.propTypes = {
   // eslint-disable-next-line react/forbid-prop-types
   certainFlags: PropTypes.arrayOf(PropTypes.object).isRequired,
+  withHelper: PropTypes.bool.isRequired,
 };

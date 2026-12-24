@@ -13,7 +13,7 @@ const noteObj = {
   boxOccurance: { fmt: '寶箱出現率上升', image: 'Senzai_Drop.png' },
   cardExp: { fmt: '提升契約經驗值', image: 'ExAwake_契約經驗值上升.png' },
   chainBoost: { fmt: '任務開始時賦予增加連鎖數', image: 'Senzai_Chain_boost.png' },
-  chainSecure: { fmt: '保護連鎖回合數', image: 'Senzai_Chain_guard.png' },
+  chainSecure: { fmt: '保護連鎖次數', image: 'Senzai_Chain_guard.png' },
   coin: { fmt: '提升獲得的金幣', image: 'Senzai_Gold.png' },
   difficultyDrop: { fmt: '問答難易度下降等級', image: 'Senzai_Difficulty_down.png' },
   enermyAngerCondition: { fmt: '識破敵人的憤怒條件', image: 'Senzai_心眼・怒.png' },
@@ -128,7 +128,7 @@ export default function GlobalSenzai({ globalFlags }) {
             {noteObj.chainSecure.fmt}
             ：
             {globalFlags.chainSecure}
-            回合
+            次
           </li>
           )}
           {!!globalFlags.recoverAtEnd && (

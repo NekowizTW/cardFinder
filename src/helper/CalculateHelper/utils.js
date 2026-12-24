@@ -86,7 +86,7 @@ export function mutualInput(input, input1, input2) {
  */
 export function infoRegexChecker(info, regex) {
   if (Array.isArray(regex)) {
-    return regex.every((re) => !re.test(info));
+    return regex.some((re) => re.test(info));
   }
 
   return regex.test(info);

@@ -7,7 +7,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import LeaderEXRow from './LeaderEXRow';
 import SlotDataRow from './SlotDataRow';
 import { encode } from './utils';
-import { SetLeaderEXData, SetTeamSlotData, UpdateCalculation } from '../../actions/teamActions';
+import {
+  SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, UpdateCalculation,
+} from '../../actions/teamActions';
+import { CustomSwitch } from '../../components';
 import useOnScreenShotMode from '../../hooks/useOnScreenShotMode';
 
 const getPagePrefix = () => {
@@ -20,7 +23,8 @@ export default function Builder() {
   const dispatch = useDispatch();
   const captureRef = React.useRef(null);
   const {
-    leaderEX, teamSlot, helperSlot, isCalculated, calculated, errorSenzai,
+    leaderEX, teamSlot, helperSlot, legend, withHelper, isCalculated, calculated,
+    calculatedWithHelper, errorSenzai,
   } = useSelector((state) => state.team);
   const [copyStatus, setCopyStatus] = React.useState(false);
   const { isEnabled, toggle } = useOnScreenShotMode();
@@ -72,9 +76,13 @@ export default function Builder() {
 
   React.useEffect(() => {
     if (!isCalculated) {
-      dispatch(UpdateCalculation({ team: [...teamSlot, helperSlot] }));
+      dispatch(UpdateCalculation({ team: [...teamSlot, helperSlot], legend }));
     }
-  }, [dispatch, helperSlot, isCalculated, teamSlot]);
+  }, [dispatch, helperSlot, isCalculated, legend, teamSlot]);
+
+  // The in-game team screen shows stats before a helper is picked; the helper's own row only
+  // makes sense with the helper counted.
+  const summandOf = (idx) => (withHelper || idx === 5 ? calculatedWithHelper : calculated)[idx];
 
   const allSlots = [...teamSlot, helperSlot].map((slot, idx) => ({ ...slot, idx }));
 
@@ -138,6 +146,21 @@ export default function Builder() {
       >
         <div>
           <h4>隊伍內容</h4>
+          <div
+            className={`pure-form ${isEnabled ? 'hide' : ''}`}
+            style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}
+          >
+            <CustomSwitch
+              checked={legend}
+              label="傳奇型態（計入L潛能）"
+              onChange={(checked) => dispatch(SetLegendMode({ legend: checked }))}
+            />
+            <CustomSwitch
+              checked={withHelper}
+              label="計入援助者潛能（進入任務後）"
+              onChange={(checked) => dispatch(SetHelperMode(checked))}
+            />
+          </div>
           <div className="">
             {allSlots
               .map((slot, idx) => ({ ...slot, idx }))
@@ -145,7 +168,7 @@ export default function Builder() {
                 <SlotDataRow
                   key={`team-${slotData.idx}`}
                   onChange={handleChangeSlotData}
-                  senzaiSummand={calculated[slotData.idx]}
+                  senzaiSummand={summandOf(slotData.idx)}
                   slotData={slotData}
                 />
               ))}
