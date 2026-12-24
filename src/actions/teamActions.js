@@ -29,6 +29,9 @@ export const SetLeaderEXData = createAsyncThunk(
 // Show the quest view (helper counted) instead of the in-game team screen.
 export const SetHelperMode = createAction('team/setHelperMode');
 
+// Back to an empty team; the view mode (withHelper) stays.
+export const ClearTeam = createAction('team/clear');
+
 export const SetLegendMode = createAsyncThunk(
   'team/setLegendMode',
   async ({ legend }) => ({ legend }),

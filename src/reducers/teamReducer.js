@@ -1,7 +1,8 @@
 import { createReducer } from '@reduxjs/toolkit';
 
 import {
-  RestoreTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, UpdateCalculation,
+  ClearTeam, RestoreTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData,
+  UpdateCalculation,
 } from '../actions/teamActions';
 
 const initCalculate = {
@@ -63,6 +64,11 @@ const teamReducer = createReducer(initialState, (builder) => {
     .addCase(SetLegendMode.fulfilled, (state, action) => ({
       ...state,
       teamSlot: state.teamSlot.map((slot) => ({ ...slot, legend: action.payload.legend })),
+      isCalculated: false,
+    }))
+    .addCase(ClearTeam, (state) => ({
+      ...initialState,
+      withHelper: state.withHelper,
       isCalculated: false,
     }))
     .addCase(SetHelperMode, (state, action) => ({

@@ -1,14 +1,15 @@
 import React from 'react';
 
 import { toPng } from 'html-to-image';
-import { Copy, ScreenShare } from 'lucide-react';
+import { Copy, Eraser, ScreenShare } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 
 import LeaderEXRow from './LeaderEXRow';
 import SlotDataRow from './SlotDataRow';
 import { encode, slotCost } from './utils';
 import {
-  SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, UpdateCalculation,
+  ClearTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, UpdateCalculation,
 } from '../../actions/teamActions';
 import { CustomSwitch } from '../../components';
 import useOnScreenShotMode from '../../hooks/useOnScreenShotMode';
@@ -21,6 +22,7 @@ const getPagePrefix = () => {
 export default function Builder() {
   const [dismiss, setDismiss] = React.useState(false);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const captureRef = React.useRef(null);
   const {
     leaderEX, teamSlot, helperSlot, withHelper, isCalculated, calculated,
@@ -58,6 +60,13 @@ export default function Builder() {
         // eslint-disable-next-line no-console
         console.log(err);
       });
+  };
+
+  // A new history entry rather than a replace, so the browser's back button restores the team.
+  // The store empties first; the route is then already in step and is not rewritten back.
+  const handleClear = () => {
+    dispatch(ClearTeam());
+    navigate('/team');
   };
 
   const handleCopyUrl = () => {
@@ -127,6 +136,16 @@ export default function Builder() {
           >
             <ScreenShare size={16} />
             {isEnabled ? '生成中' : '下載截圖'}
+          </button>
+          <button
+            className="button-error pure-button"
+            onClick={handleClear}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            title="瀏覽器的上一頁可以找回清除前的隊伍"
+            type="button"
+          >
+            <Eraser size={16} />
+            清除隊伍
           </button>
         </div>
       </div>
