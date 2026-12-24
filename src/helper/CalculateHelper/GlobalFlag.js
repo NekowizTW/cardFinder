@@ -405,8 +405,10 @@ export function groupGlobal(globalFlags, effect) {
     nextGlobalFlags.coin += effect.coin;
   }
   if (effect.difficultyDrop !== undefined) {
-    nextGlobalFlags.difficultyDrop = globalFlags.difficultyDrop || 0;
-    nextGlobalFlags.difficultyDrop = Math.max(globalFlags.difficultyDrop, effect.difficultyDrop);
+    nextGlobalFlags.difficultyDrop = Math.max(
+      globalFlags.difficultyDrop ?? 0,
+      effect.difficultyDrop,
+    );
   }
   if (effect.enermyAngerCondition !== undefined) {
     nextGlobalFlags.enermyAngerCondition = true;
