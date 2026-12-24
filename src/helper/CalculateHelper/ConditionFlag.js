@@ -211,7 +211,7 @@ const ssRelativeList = [
     handler: ({
       info, ratio, ratio1, ratio2, const: val, const1: val1, const2: val2,
     }, team, tar) => {
-      if (!info.includes(team[tar].ssData.type)) return undefined;
+      if (!info.includes(`「${team[tar].ssData.type}」`)) return undefined;
 
       const flag = initFlag(team.length, 'ssUp');
       flag.target[tar] = true;
@@ -269,7 +269,7 @@ const ssRelativeList = [
     name: 'ss skill enhance (combo)',
     regex: /特殊技能「\S+」的連擊數增加\d+/,
     handler: ({ info, const: val }, team, tar) => {
-      if (!info.includes(team[tar].ssData.type)) return undefined;
+      if (!info.includes(`「${team[tar].ssData.type}」`)) return undefined;
 
       const flag = initFlag(team.length, 'ssUp');
       flag.target[tar] = true;
@@ -420,9 +420,13 @@ const ssRelativeList = [
 ];
 
 export function skillRelative(szData, fullTeam, tar, debug = false) {
-  // An SS type may list its effects in 【】 (強化精靈【持續回復＆…】); boosts name it without them.
+  // Boosts name an SS by its bare type, without the effects listed in 【】 or the reach in ()
+  // (「解除效果大魔術」 for 「解除效果大魔術(全體)【防禦＆…】」), and may name either SS.
   const card = fullTeam[tar];
-  const ssType = card.ssData.type.replace(/【[^】]*】/g, '');
+  const bareTypes = [card.ssData, card.ss2Data]
+    .map((ss) => ss?.type?.replace(/【[^】]*】/g, '').replace(/\([^)]*\)$/, ''))
+    .filter(Boolean);
+  const ssType = bareTypes.find((type) => szData.info.includes(`「${type}」`)) ?? bareTypes[0];
   const team = fullTeam.with(tar, { ...card, ssData: { ...card.ssData, type: ssType } });
   const asTypes = team[tar].asData.type.split(/[・‧]+/);
   const asFlagArr = asRelativeList.map(({ name, regex, handler }) => {
@@ -439,7 +443,7 @@ export function skillRelative(szData, fullTeam, tar, debug = false) {
   });
 
   const ssFlagArr = ssRelativeList.map(({ name, regex, handler }) => {
-    if (!szData.info.includes(team[tar].ssData.type)) return { name, flag: undefined };
+    if (!szData.info.includes(`「${ssType}」`)) return { name, flag: undefined };
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
     const flag = handler(szData, team, tar);
