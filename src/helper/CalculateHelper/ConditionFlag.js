@@ -460,9 +460,12 @@ export function skillRelative(szData, fullTeam, tar, debug = false) {
     flag[key] = {};
     return flag;
   };
+  const ssFlag = firstOr(ssFlagArr, 'ssUp', szData.info.includes(`「${team[tar].ssData.type}」`));
+  // A card in EX-AS型態 never casts its SS, so an SS boost does nothing there.
+  if (ssFlag && card.exasMode) ssFlag.ssUp = { ...ssFlag.ssUp, notCast: true };
   const statistics = [
     firstOr(asFlagArr, 'asUp', asTypes.some((asType) => szData.info.includes(`「${asType}」`))),
-    firstOr(ssFlagArr, 'ssUp', szData.info.includes(`「${team[tar].ssData.type}」`)),
+    ssFlag,
   ].filter((flag) => !!flag);
 
   logDebug('skillRelative/statistics', { szData, team, statistics }, debug);

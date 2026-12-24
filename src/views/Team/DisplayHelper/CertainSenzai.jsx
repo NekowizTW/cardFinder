@@ -51,7 +51,9 @@ const boostGroups = (flags) => SKILL_BOOSTS
     key,
     title: fmt,
     image,
-    lines: flags.filter((flag) => flag[key]).map(({ source }) => ({ text: source })),
+    lines: flags.filter((flag) => flag[key]).map((flag) => (flag[key].notCast
+      ? { chips: ['EX-AS型態不施放SS'], text: flag.source, struck: true }
+      : { text: flag.source })),
   }))
   .filter(({ lines }) => lines.length !== 0);
 
@@ -126,13 +128,13 @@ function MemberCards({
                   <WikiImage filename={group.image} height={20} width={20} />
                   {group.title}
                 </p>
-                {group.lines.map(({ chips = [], text }, i) => (
+                {group.lines.map(({ chips = [], text, struck }, i) => (
                   // eslint-disable-next-line react/no-array-index-key -- lines have no id
                   <p key={i} className="senzaiCardLine">
                     {chips.map((chip) => (
                       <span key={chip} className="senzaiChip conditionChip">{chip}</span>
                     ))}
-                    {text}
+                    {struck ? <s>{text}</s> : text}
                   </p>
                 ))}
               </div>
