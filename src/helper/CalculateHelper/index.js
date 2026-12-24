@@ -1,4 +1,5 @@
 import {
+  activeSkill,
   conditionFlag,
   skillRelative,
 } from './ConditionFlag';
@@ -49,6 +50,8 @@ function senzaiFlags(szData, team, tar, debug) {
     case '答題技能強化':
     case '特殊技能強化':
       return skillRelative(szData, team, tar, debug);
+    case '特殊效果':
+      return activeSkill(szData, team, tar);
     default:
       return [];
   }

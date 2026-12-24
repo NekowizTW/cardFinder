@@ -31,9 +31,11 @@ const ROWS = [
   },
   {
     key: 'memberChange',
-    fmt: '戰鬥期間可被替換',
+    fmt: '自動更換精靈',
     image: 'Senzai_更換精靈.png',
-    chips: ({ memberChange }) => [memberChange === 'auto' ? '自動' : '手動'],
+    // 手動 swaps are tapped in battle, so they are listed with the other usable skills.
+    only: ({ memberChange }) => memberChange === 'auto',
+    chips: () => ['任務開始時'],
   },
   {
     key: 'HPATKSwap',
@@ -49,6 +51,37 @@ const SKILL_BOOSTS = [
   { key: 'asUp', fmt: '答題技能強化', image: 'Senzai_AS.png' },
   { key: 'ssUp', fmt: '特殊技能強化', image: 'ExAwake_SP.png' },
 ];
+
+const boostGroups = (flags) => SKILL_BOOSTS
+  .map(({ key, fmt, image }) => ({
+    key,
+    title: fmt,
+    image,
+    lines: flags.filter((flag) => flag[key]).map(({ source }) => ({ text: source })),
+  }))
+  .filter(({ lines }) => lines.length !== 0);
+
+// Skills a member uses by tapping its card in battle: 「…時可發動」 潛能 and manual swaps.
+const activeSkillGroups = (flags) => flags.flatMap((flag, i) => {
+  if (flag.memberChange === 'manual') {
+    return [{
+      key: `swap${i}`, title: '更換精靈', image: 'Senzai_更換精靈.png', lines: [{ text: flag.source }],
+    }];
+  }
+  if (!flag.activeSkill) return [];
+  const {
+    name, image, effect, races, condition,
+  } = flag.activeSkill;
+  return [{
+    key: `skill${i}`,
+    title: name,
+    image,
+    lines: [
+      { chips: [condition], text: effect },
+      ...(races ? [{ text: `目標種族：${races}` }] : []),
+    ],
+  }];
+});
 
 function Cell({ row, effects }) {
   const chips = effects.flatMap(row.chips);
@@ -67,6 +100,7 @@ const rowShape = PropTypes.shape({
   fmt: PropTypes.string,
   image: PropTypes.string,
   chips: PropTypes.func,
+  only: PropTypes.func,
   unique: PropTypes.bool,
 });
 
@@ -76,30 +110,36 @@ Cell.propTypes = {
   effects: PropTypes.arrayOf(PropTypes.object).isRequired,
 };
 
-function SkillBoostCards({ certainFlags, slotNames }) {
+// One card per member, one block per group; `groupsOf` turns that member's flags into groups.
+function MemberCards({
+  title, certainFlags, slotNames, groupsOf,
+}) {
   const members = slotNames
-    .map((name, tar) => [name, SKILL_BOOSTS
-      .map((boost) => [boost, certainFlags.filter((flag) => flag[boost.key] && flag.target[tar])])
-      .filter(([, flags]) => flags.length !== 0)])
-    .filter(([, boosts]) => boosts.length !== 0);
+    .map((name, tar) => [name, groupsOf(certainFlags.filter((flag) => flag.target[tar]))])
+    .filter(([, groups]) => groups.length !== 0);
   if (members.length === 0) return null;
 
   return (
     <React.Fragment>
-      <h4>技能強化</h4>
+      <h4>{title}</h4>
       <div className="senzaiCards">
-        {members.map(([name, boosts]) => (
+        {members.map(([name, groups]) => (
           <section key={name} className="senzaiCard">
             <h5>{name}</h5>
-            {boosts.map(([boost, flags]) => (
-              <div key={boost.key} className="senzaiCardGroup">
+            {groups.map((group) => (
+              <div key={group.key} className="senzaiCardGroup">
                 <p className="senzaiCardName">
-                  <WikiImage filename={boost.image} height={20} width={20} />
-                  {boost.fmt}
+                  <WikiImage filename={group.image} height={20} width={20} />
+                  {group.title}
                 </p>
-                {flags.map(({ source }, i) => (
-                  // eslint-disable-next-line react/no-array-index-key -- flags have no id
-                  <p key={i} className="senzaiCardLine">{source}</p>
+                {group.lines.map(({ chips = [], text }, i) => (
+                  // eslint-disable-next-line react/no-array-index-key -- lines have no id
+                  <p key={i} className="senzaiCardLine">
+                    {chips.map((chip) => (
+                      <span key={chip} className="senzaiChip conditionChip">{chip}</span>
+                    ))}
+                    {text}
+                  </p>
                 ))}
               </div>
             ))}
@@ -110,19 +150,25 @@ function SkillBoostCards({ certainFlags, slotNames }) {
   );
 }
 
-SkillBoostCards.propTypes = {
+MemberCards.propTypes = {
+  title: PropTypes.string.isRequired,
   // eslint-disable-next-line react/forbid-prop-types
   certainFlags: PropTypes.arrayOf(PropTypes.object).isRequired,
   slotNames: PropTypes.arrayOf(PropTypes.string).isRequired,
+  groupsOf: PropTypes.func.isRequired,
 };
 
 export default function CertainSenzai({ certainFlags, withHelper }) {
   const slotNames = withHelper ? SLOT_NAMES : SLOT_NAMES.slice(0, 5);
   const rows = ROWS
-    .map((row) => [row, certainFlags.filter((flag) => flag[row.key] !== undefined)])
+    .map((row) => [row, certainFlags.filter((flag) => (
+      flag[row.key] !== undefined && (!row.only || row.only(flag))))])
     .filter(([, flags]) => flags.length !== 0);
-  const hasBoosts = certainFlags.some((flag) => SKILL_BOOSTS.some(({ key }) => flag[key]));
-  if (rows.length === 0 && !hasBoosts) return <p>無</p>;
+  const shown = certainFlags
+    .filter((flag) => flag.target.some((on, tar) => on && tar < slotNames.length));
+  const hasCards = [boostGroups, activeSkillGroups]
+    .some((groupsOf) => groupsOf(shown).length !== 0);
+  if (rows.length === 0 && !hasCards) return <p>無</p>;
 
   return (
     <React.Fragment>
@@ -156,7 +202,18 @@ export default function CertainSenzai({ certainFlags, withHelper }) {
           </table>
         </div>
       )}
-      <SkillBoostCards certainFlags={certainFlags} slotNames={slotNames} />
+      <MemberCards
+        certainFlags={certainFlags}
+        groupsOf={activeSkillGroups}
+        slotNames={slotNames}
+        title="可發動技能"
+      />
+      <MemberCards
+        certainFlags={certainFlags}
+        groupsOf={boostGroups}
+        slotNames={slotNames}
+        title="技能強化"
+      />
     </React.Fragment>
   );
 }
