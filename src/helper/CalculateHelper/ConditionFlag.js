@@ -125,6 +125,21 @@ const asRelativeList = [
     },
   },
   {
+    // Newer wording names the AS by its type alone: 「連擊傷害的效果值上升500點」, 「AS「連鎖攻擊」…」.
+    name: 'as skill enhance (named by type)',
+    regex: /^(?:AS「[^」]+」|[^「」]+)的效果值上升\d+點$/,
+    handler: ({ info, ratio, const: val }, team, tar) => {
+      const subject = info.replace(/^AS「/, '');
+      const { type } = team[tar].asData;
+      if (!type.split(/[・‧]+/).some((asType) => subject.startsWith(asType))) return undefined;
+
+      const flag = initFlag(team.length, 'asUp');
+      flag.target[tar] = true;
+      flag.asUp = { type, ratio: strToInt(ratio), const: strToInt(val) };
+      return flag;
+    },
+  },
+  {
     name: 'as skill enhance (only for prop2 enhance)',
     regex: /答題技能「強化複屬性攻擊」之對於複屬性效果值上升\d+點/,
     handler: ({ ratio }, team, tar) => {
@@ -402,6 +417,7 @@ export function skillRelative(szData, team, tar, debug = false) {
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
     const flag = handler(szData, team, tar);
+    if (!flag) return { name, flag };
     flag.asUp = removeUndefinedProp(flag.asUp);
 
     logDebug(`skillRelative/asUp/${name}`, flag, debug);
