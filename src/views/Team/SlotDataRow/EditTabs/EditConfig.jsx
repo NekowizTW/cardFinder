@@ -30,6 +30,11 @@ export default function EditConfig() {
     onUpdate(checked, 'exas');
   };
 
+  const handleChangeLegend = (checked) => {
+    if (slotData.idx === 5) return;
+    onUpdate(checked, 'legend');
+  };
+
   const handleChangeBond = (checked) => {
     if (slotData.idx === 5) return;
     onUpdate(checked, 'bond');
@@ -104,6 +109,14 @@ export default function EditConfig() {
           disabled={slotData.idx === 5}
           label="羈絆減免 COST（×0.8）"
           onChange={handleChangeBond}
+        />
+      </div>
+      <div className="pure-controls">
+        <CustomSwitch
+          checked={slotData.idx !== 5 && !!slotData.legend}
+          disabled={slotData.idx === 5}
+          label="傳奇型態（計入L潛能）"
+          onChange={handleChangeLegend}
         />
       </div>
     </div>

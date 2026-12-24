@@ -13,6 +13,7 @@ import { ELEMENTS } from '../senzaiEffects.js';
  * @property {string} prop2
  * @property {string} breed
  * @property {boolean} exasMode - in EX-AS型態 (otherwise 特殊技能型態)
+ * @property {boolean} legend - in 傳奇型態; always false for the helper
  * @property {string[]} ssTypes - type and name of each special skill
  * @property {{name: string, effects: Effect[]}[]} senzais - active 潛能 and crystals
  *
@@ -63,14 +64,14 @@ function deckPropCount(members) {
 /**
  * @returns {boolean|string} true or false when the team decides it, else the reason it cannot
  */
-export function evaluateCondition(cond, owner, members, { legend }) {
+export function evaluateCondition(cond, owner, members) {
   const self = members[owner];
   if (cond.unknown) return cond.unknown;
   if (cond.legend) {
     // A helper that replaces a fallen member enters 傳奇型態 at once; one swapped in by
     // 交換精靈 starts uncharged. The team cannot tell which.
     if (owner === HELPER) return '傳奇型態時（援助者倒下替補上場時才會立即進入）';
-    return legend || '傳奇型態時';
+    return self.legend || '傳奇型態時';
   }
   switch (cond.owner) {
     case 'leader': return owner === 0;
@@ -140,11 +141,11 @@ function apply(stats, effect) {
 /**
  * Applies every member's 潛能 effects to the team.
  * @param {Member[]} members - six slots
- * @param {{legend?: boolean, withHelper?: boolean}} options - withHelper false leaves slot 5 out as
+ * @param {{withHelper?: boolean}} options - withHelper false leaves slot 5 out as
  *   both source and receiver, matching the in-game team screen before a helper is picked
  * @returns {SenzaiStats}
  */
-export function calculateSenzaiStats(members, { legend = false, withHelper = false } = {}) {
+export function calculateSenzaiStats(members, { withHelper = false } = {}) {
   const slots = members.map((member, i) => (
     i === HELPER && !withHelper ? { ...member, present: false } : member
   ));
@@ -156,7 +157,7 @@ export function calculateSenzaiStats(members, { legend = false, withHelper = fal
     member.senzais.forEach(({ name, effects }) => {
       effects.forEach((effect) => {
         const results = effect.when.map(
-          (cond) => evaluateCondition(cond, owner, slots, { legend }),
+          (cond) => evaluateCondition(cond, owner, slots),
         );
         if (results.includes(false)) return;
         const reasons = results.filter((r) => typeof r === 'string');

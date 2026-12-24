@@ -23,7 +23,7 @@ export default function Builder() {
   const dispatch = useDispatch();
   const captureRef = React.useRef(null);
   const {
-    leaderEX, teamSlot, helperSlot, legend, withHelper, isCalculated, calculated,
+    leaderEX, teamSlot, helperSlot, withHelper, isCalculated, calculated,
     calculatedWithHelper, errorSenzai,
   } = useSelector((state) => state.team);
   const { sourceCards, sourceEXCards } = useSelector((state) => state.cards);
@@ -77,9 +77,12 @@ export default function Builder() {
 
   React.useEffect(() => {
     if (!isCalculated) {
-      dispatch(UpdateCalculation({ team: [...teamSlot, helperSlot], legend }));
+      dispatch(UpdateCalculation({ team: [...teamSlot, helperSlot] }));
     }
-  }, [dispatch, helperSlot, isCalculated, legend, teamSlot]);
+  }, [dispatch, helperSlot, isCalculated, teamSlot]);
+
+  const members = teamSlot.filter(({ id }) => id !== '-1');
+  const allLegend = members.length > 0 && members.every(({ legend }) => legend);
 
   // The in-game team screen shows stats before a helper is picked; the helper's own row only
   // makes sense with the helper counted.
@@ -158,8 +161,8 @@ export default function Builder() {
             style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}
           >
             <CustomSwitch
-              checked={legend}
-              label="傳奇型態（計入L潛能）"
+              checked={allLegend}
+              label="全部隊員傳奇型態（計入L潛能）"
               onChange={(checked) => dispatch(SetLegendMode({ legend: checked }))}
             />
             <CustomSwitch

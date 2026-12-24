@@ -178,6 +178,7 @@ export default function SlotDataRow({
               {id !== -1 ? szSlot : '0'}
               潛
             </b>
+            {idx !== 5 && !!slotData.legend && <small title="計入L潛能">（傳奇）</small>}
           </p>
           <p style={{ paddingTop: '2em', color: (mana > 200 ? 'green' : 'blue') }}>
             <b>

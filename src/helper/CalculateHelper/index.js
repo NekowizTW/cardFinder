@@ -55,21 +55,22 @@ function senzaiFlags(szData, team, tar, debug) {
 }
 
 /**
- * @param {object[]} team - six resolved slots (card fields plus `sz`, `exs`, `exasMode`)
- * @param {{legend?: boolean}} options
+ * @param {object[]} team - six resolved slots (card fields plus `sz`, `exs`, `exasMode`,
+ *   `legend`)
  */
-export default function CalculateHelper(team, { legend = false } = {}) {
+export default function CalculateHelper(team) {
   const errorSenzai = [];
   const debug = import.meta.env?.MODE === 'development';
   const certainFlags = [];
   const globalFlagList = [];
 
-  const members = team.map((slot) => ({
+  const members = team.map((slot, tar) => ({
     present: !!slot.id,
     prop: slot.prop ?? '',
     prop2: slot.prop2 ?? '',
     breed: slot.breed ?? '',
     exasMode: !!slot.exasMode,
+    legend: !!slot.legend && tar !== HELPER,
     ssTypes: [slot.ssData?.type, slot.ss2Data?.type].filter(Boolean),
     senzais: [...slot.sz, ...slot.exs].map(({ name, info, isLegend }) => {
       const text = info || name;
@@ -84,8 +85,8 @@ export default function CalculateHelper(team, { legend = false } = {}) {
   }));
 
   team.forEach((slot, tar) => {
-    const legendActive = legend && tar !== HELPER;
-    const active = [...slot.sz, ...slot.exs].filter((szData) => !szData.isLegend || legendActive);
+    const active = [...slot.sz, ...slot.exs]
+      .filter((szData) => !szData.isLegend || members[tar].legend);
     active.forEach((szData) => {
       const updatedSzData = szData.info.length !== 0 ? szData : { ...szData, info: szData.name };
       try {
@@ -106,8 +107,8 @@ export default function CalculateHelper(team, { legend = false } = {}) {
     });
   });
 
-  const withoutHelper = calculateSenzaiStats(members, { legend, withHelper: false });
-  const withHelper = calculateSenzaiStats(members, { legend, withHelper: true });
+  const withoutHelper = calculateSenzaiStats(members, { withHelper: false });
+  const withHelper = calculateSenzaiStats(members, { withHelper: true });
   const groupFlags = (flags) => flags.reduce((acc, flag) => groupGlobal(acc, flag), {});
   const globalFlags = {
     withoutHelper: groupFlags(globalFlagList.filter(({ owner }) => owner !== HELPER)),

@@ -5,6 +5,7 @@ export const SlotDataFormat = PropTypes.shape({
   id: PropTypes.string,
   exas: PropTypes.bool,
   bond: PropTypes.bool,
+  legend: PropTypes.bool,
   szSlot: PropTypes.number,
   mana: PropTypes.number,
   exs: PropTypes.arrayOf(PropTypes.string),
@@ -70,14 +71,14 @@ const clamp = (value, { min, max }) => Math.min(Math.max(value, min), max);
 */
 export function decode(code) {
   const reLead = /(L([\u4E00-\u9FFF]+)([・‧][\u4E00-\u9FFF]+)?((A\+?)|(S))\d+)/;
-  const reTeam = /(T\d+)(M\d+)?(S\d+)?(X)?(B0)?(E\d+)?(E\d+)?(E\d+)?/gm;
+  const reTeam = /(T\d+)(M\d+)?(S\d+)?(X)?(B0)?(G)?(E\d+)?(E\d+)?(E\d+)?/gm;
   const reHelp = /(H\d+)(M\d+)?(S\d+)?(E\d+)?(E\d+)?(E\d+)?/;
   const team = {
     leaderEX: '',
     teamSlot: Array.from(
       { length: 5 },
       () => ({
-        id: '-1', exas: false, bond: true, szSlot: 10, mana: 200, exs: [],
+        id: '-1', exas: false, bond: true, legend: false, szSlot: 10, mana: 200, exs: [],
       }),
     ),
     helperSlot: {
@@ -93,7 +94,7 @@ export function decode(code) {
 
   // grab team
   let teamIndex = 0;
-  code.replace(reTeam, (match, id, mana, szSlot, exas, noBond, ...ex) => {
+  code.replace(reTeam, (match, id, mana, szSlot, exas, noBond, legend, ...ex) => {
     if (teamIndex < 5) {
       team.teamSlot[teamIndex].id = id.substring(1);
       team.teamSlot[teamIndex].mana = mana
@@ -104,6 +105,7 @@ export function decode(code) {
         : 10;
       team.teamSlot[teamIndex].exas = exas !== undefined;
       team.teamSlot[teamIndex].bond = noBond === undefined;
+      team.teamSlot[teamIndex].legend = legend !== undefined;
       team.teamSlot[teamIndex].exs = ex
         .slice(0, 3)
         .filter((e) => e)
@@ -174,6 +176,7 @@ export function encode(team) {
     }${teammate.szSlot !== 10 ? `S${teammate.szSlot}` : ''
     }${teammate.exas ? 'X' : ''
     }${teammate.bond === false ? 'B0' : ''
+    }${teammate.legend ? 'G' : ''
     }${teammate.exs.map(encodeEx).join('')}`;
   };
 

@@ -60,11 +60,12 @@ test('breed, sub attribute, pure attribute and mode filters', () => {
 test('undecidable conditions are listed, not summed; legend decides 傳奇型態時', () => {
   const slots = team(member('火', '', '戰士', ['僅於一般地區提升500點攻擊力', '傳奇型態時隊友的攻擊力上升200點']));
 
-  const normal = calculateSenzaiStats(slots, { legend: false });
+  const normal = calculateSenzaiStats(slots);
   assert.equal(normal.calculated[0].atk, 0);
   assert.deepEqual(normal.conditional.map(({ reasons }) => reasons[0]), ['僅於一般地區', '傳奇型態時']);
 
-  const legend = calculateSenzaiStats(slots, { legend: true });
+  slots[0] = { ...slots[0], legend: true };
+  const legend = calculateSenzaiStats(slots);
   assert.equal(legend.calculated[0].atk, 200);
   assert.equal(legend.conditional.length, 1);
 });
@@ -103,17 +104,26 @@ test('HP‧攻擊力反轉 marks only its owner', () => {
 });
 
 test('in-battle clauses are listed as notes next to the stat they come with', () => {
-  const slots = team(member('火', '', '戰士', ['傳奇型態時攻擊力上升2000點、所承受傷害變為1.5倍、無法受到回復']));
-  const { calculated, conditional } = calculateSenzaiStats(slots, { legend: true });
+  const info = '傳奇型態時攻擊力上升2000點、所承受傷害變為1.5倍、無法受到回復';
+  const slots = team(member('火', '', '戰士', [info], { legend: true }));
+  const { calculated, conditional } = calculateSenzaiStats(slots);
   assert.equal(calculated[0].atk, 2000);
   assert.deepEqual(conditional.map(({ effect }) => effect.text), ['所承受傷害變為1.5倍', '無法受到回復']);
 });
 
-test('a helper never counts as being in 傳奇型態 by the team switch', () => {
+test('傳奇型態 is per member: only owners in it count, the helper never does', () => {
+  const buff = '傳奇型態時隊友的攻擊力上升200點';
+  const slots = team(
+    member('火', '', '戰士', [buff], { legend: true }),
+    member('火', '', '戰士', [buff]),
+  );
+  assert.deepEqual(atkOf(calculateSenzaiStats(slots)), [200, 200, 0, 0, 0, 0]);
+});
+
+test('a helper is never in 傳奇型態 from the team screen', () => {
   const slots = team(member('火'));
   slots[5] = member('火', '', '戰士', ['傳奇型態時隊友的攻擊力上升200點']);
-  const options = { legend: true, withHelper: true };
-  const { calculated, conditional } = calculateSenzaiStats(slots, options);
+  const { calculated, conditional } = calculateSenzaiStats(slots, { withHelper: true });
   assert.equal(calculated[0].atk, 0);
   assert.match(conditional[0].reasons[0], /援助者倒下替補/);
 });

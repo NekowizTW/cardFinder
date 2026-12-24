@@ -16,12 +16,11 @@ const initCalculate = {
 
 const initialState = {
   leaderEX: '',
-  legend: false,
   withHelper: false,
   teamSlot: Array.from(
     { length: 5 },
     () => ({
-      id: '-1', exas: false, bond: true, szSlot: 10, mana: 200, exs: [],
+      id: '-1', exas: false, bond: true, legend: false, szSlot: 10, mana: 200, exs: [],
     }),
   ),
   helperSlot: {
@@ -41,7 +40,9 @@ const teamReducer = createReducer(initialState, (builder) => {
     }))
     .addCase(SetTeamSlotData.fulfilled, (state, action) => {
       if (action.payload.index === 5) {
-        const { exas, bond, ...helperSlot } = action.payload.slotData;
+        const {
+          exas, bond, legend, ...helperSlot
+        } = action.payload.slotData;
         return {
           ...state,
           helperSlot,
@@ -61,7 +62,7 @@ const teamReducer = createReducer(initialState, (builder) => {
     }))
     .addCase(SetLegendMode.fulfilled, (state, action) => ({
       ...state,
-      legend: action.payload.legend,
+      teamSlot: state.teamSlot.map((slot) => ({ ...slot, legend: action.payload.legend })),
       isCalculated: false,
     }))
     .addCase(SetHelperMode, (state, action) => ({

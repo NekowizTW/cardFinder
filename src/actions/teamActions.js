@@ -36,7 +36,7 @@ export const SetLegendMode = createAsyncThunk(
 
 export const UpdateCalculation = createAsyncThunk(
   'team/updateCalculation',
-  async ({ team, legend }, { getState, rejectWithValue }) => {
+  async ({ team }, { getState, rejectWithValue }) => {
     const { sourceCards, sourceEXCards, sourceSenzais } = getState().cards;
     if (sourceCards.length === 0) return rejectWithValue('not ready');
 
@@ -58,6 +58,7 @@ export const UpdateCalculation = createAsyncThunk(
       return {
         ...targetCard,
         exasMode: !!teamSlot.exas && !!targetCard.EXASData,
+        legend: !!teamSlot.legend,
         sz: [...unlocked, ...legendSenzais],
         exs: targetEXs,
       };
@@ -65,7 +66,7 @@ export const UpdateCalculation = createAsyncThunk(
 
     return {
       isCalculated: true,
-      ...CalculateHelper(remapTeam, { legend }),
+      ...CalculateHelper(remapTeam),
     };
   },
 );
