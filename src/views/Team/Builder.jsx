@@ -30,10 +30,11 @@ export default function Builder() {
   const [copyStatus, setCopyStatus] = React.useState(false);
   const { isEnabled, toggle } = useOnScreenShotMode();
 
-  const teamFullUrl = React.useMemo(() => {
-    const encodedUrl = encode({ leaderEX, teamSlot, helperSlot });
-    return `${getPagePrefix()}/${encodedUrl}`;
-  }, [leaderEX, teamSlot, helperSlot]);
+  const teamCode = React.useMemo(
+    () => encode({ leaderEX, teamSlot, helperSlot }),
+    [leaderEX, teamSlot, helperSlot],
+  );
+  const teamFullUrl = `${getPagePrefix()}/${teamCode}`;
 
   const reportMessage = ['使用隊伍搜尋器計算潛能時發生問題，潛能列表如下：', ...errorSenzai].join('\n');
   const reportLink = [
@@ -48,7 +49,7 @@ export default function Builder() {
     toPng(captureRef.current, { cacheBust: true })
       .then((dataUrl) => {
         const link = document.createElement('a');
-        link.download = `Team${encode({ leaderEX, teamSlot, helperSlot })}.png`;
+        link.download = `Team${teamCode}.png`;
         link.href = dataUrl;
         link.click();
         toggle();
