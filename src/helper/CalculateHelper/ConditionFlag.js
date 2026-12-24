@@ -408,7 +408,11 @@ const ssRelativeList = [
   },
 ];
 
-export function skillRelative(szData, team, tar, debug = false) {
+export function skillRelative(szData, fullTeam, tar, debug = false) {
+  // An SS type may list its effects in 【】 (強化精靈【持續回復＆…】); boosts name it without them.
+  const card = fullTeam[tar];
+  const ssType = card.ssData.type.replace(/【[^】]*】/g, '');
+  const team = fullTeam.with(tar, { ...card, ssData: { ...card.ssData, type: ssType } });
   const asTypes = team[tar].asData.type.split(/[・‧]+/);
   const asFlagArr = asRelativeList.map(({ name, regex, handler }) => {
     if (asTypes.every((asType) => !szData.info.includes(asType))) return { name, flag: undefined };
