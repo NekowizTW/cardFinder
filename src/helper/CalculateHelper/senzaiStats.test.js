@@ -55,6 +55,14 @@ test('breed, sub attribute, pure attribute and mode filters', () => {
   const result = calculateSenzaiStats(slots);
   assert.deepEqual(atkOf(result), [101, 110, 0, 0, 0, 0]);
   assert.deepEqual(result.calculated.map(({ hp }) => hp), [0, 0, 7, 0, 0, 0]);
+
+  // Crystals put the amount right after 攻擊力, with no 上升.
+  const crystal = calculateSenzaiStats(team(
+    member('火', '', '神族', ['提升種族為神族的全體隊友攻擊力500點']),
+    member('水', '', '亞人', ['提升種族為亞人、物質全體隊友的攻擊力300點']),
+    member('雷', '', '物質'),
+  ));
+  assert.deepEqual(atkOf(crystal), [500, 300, 300, 0, 0, 0]);
 });
 
 test('undecidable conditions are listed, not summed; legend decides 傳奇型態時', () => {

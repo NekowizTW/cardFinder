@@ -45,7 +45,10 @@ import { ELEMENTS } from '../senzaiEffects.js';
 const HELPER = 5;
 const DECK = [0, 1, 2, 3, 4];
 
-const STAT_LIKE = /(?:攻擊力|HP)(?:(?:和|與|及)HP)?(?:上升|下降|提升)|COST-|給予敵方的傷害|減輕\d|縮短.*回合|\d點?(?:攻擊力|HP)/;
+const STAT_LIKE = new RegExp([
+  '(?:攻擊力|HP)(?:(?:和|與|及)HP)?(?:上升|下降|提升)', 'COST-', '給予敵方的傷害', '減輕\\d', '縮短.*回合',
+  '\\d點?(?:攻擊力|HP)', '(?:攻擊力|HP)\\d+點',
+].join('|'));
 
 /** A description that should produce stat effects; used to report what the parser misses. */
 export const isStatLike = (text) => STAT_LIKE.test(text);
