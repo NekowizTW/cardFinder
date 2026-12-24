@@ -139,3 +139,11 @@ test('crystal bonus for its bearer as leader or helper', () => {
   );
   assert.deepEqual(atkOf(second), [150, 150, 0, 0, 0, 0]);
 });
+
+test('a 傳奇型態 trigger with no stat is still listed as an in-battle effect', () => {
+  const slots = team(member('火', '', '戰士', ['傳奇型態時使300以下的全屬性傷害失效4回合']));
+  const { conditional } = calculateSenzaiStats(slots);
+  assert.deepEqual(conditional.map(({ effect, reasons }) => [effect.text, reasons]), [
+    ['使300以下的全屬性傷害失效4回合', ['戰鬥中效果', '傳奇型態時']],
+  ]);
+});

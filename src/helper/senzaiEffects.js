@@ -389,6 +389,11 @@ export function parseSenzaiEffects(info) {
 
   const leftover = rest.replace(/[，、&。並\s]/g, '');
   if (stats.length === 0 && effects.length === 0) {
+    // A 傳奇型態 trigger with no stat still grants in-battle states worth listing.
+    if (when.some((cond) => cond.legend)) {
+      const body = normalizeSenzaiText(info).replace(/^傳奇型態時[，、]?/, '');
+      return { effects: [{ ...effect('note', 0, SELF, when), text: body }], leftover: '' };
+    }
     return { effects: [], leftover: normalizeSenzaiText(info) };
   }
   freeNotes.forEach((note) => effects.push({ ...effect('note', 0, SELF), text: note }));
