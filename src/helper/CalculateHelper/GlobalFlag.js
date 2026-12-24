@@ -376,7 +376,7 @@ export function groupGlobal(globalFlags, effect) {
     nextGlobalFlags.answerReset = true;
   }
   if (effect.answerTime !== undefined) {
-    nextGlobalFlags.answerTime = Math.max(globalFlag.answerTime, effect.answerTime);
+    nextGlobalFlags.answerTime = Math.max(globalFlags.answerTime ?? 0, effect.answerTime);
   }
   if (effect.boxDropChance !== undefined) {
     nextGlobalFlags.boxDropChance = true;
