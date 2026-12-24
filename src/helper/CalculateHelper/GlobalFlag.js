@@ -136,6 +136,8 @@ const questionConfigList = [
     name: 'increase prop occurance for questions',
     regex: /[火水雷光闇]屬性問題類型較容易出現/,
     handler: ({ info, elmts }, team, tar) => {
+      // 「任務開始時，若自身主屬性為X屬性」 is checked once at quest start, so an enemy's
+      // 主複屬反轉 later cannot switch it off. The card's own main attribute decides it.
       const ownProp = info.match(/若自身主屬性為(.)屬性/)?.[1];
       if (ownProp && team[tar].prop !== ownProp) return undefined;
       const flag = initFlag(team.length, 'questionProp');
