@@ -9,7 +9,8 @@ import LeaderEXRow from './LeaderEXRow';
 import SlotDataRow from './SlotDataRow';
 import { encode, slotCost } from './utils';
 import {
-  ClearTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, UpdateCalculation,
+  ClearTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, SwapTeamSlots,
+  UpdateCalculation,
 } from '../../actions/teamActions';
 import { CustomSwitch } from '../../components';
 import useOnScreenShotMode from '../../hooks/useOnScreenShotMode';
@@ -83,6 +84,11 @@ export default function Builder() {
   const handleChangeSlotData = (newValue) => {
     setDismiss(false);
     dispatch(SetTeamSlotData({ index: newValue.idx, slotData: newValue }));
+  };
+
+  const handleSwapSlots = (a, b) => {
+    setDismiss(false);
+    dispatch(SwapTeamSlots({ a, b }));
   };
 
   React.useEffect(() => {
@@ -199,6 +205,7 @@ export default function Builder() {
                 <SlotDataRow
                   key={`team-${slotData.idx}`}
                   onChange={handleChangeSlotData}
+                  onSwap={handleSwapSlots}
                   senzaiSummand={summandOf(slotData.idx)}
                   slotData={slotData}
                 />

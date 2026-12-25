@@ -2,8 +2,9 @@ import { createReducer } from '@reduxjs/toolkit';
 
 import {
   ClearTeam, RestoreTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData,
-  UpdateCalculation,
+  SwapTeamSlots, UpdateCalculation,
 } from '../actions/teamActions';
+import { swapSlots } from '../views/Team/utils';
 
 const initCalculate = {
   isCalculated: true,
@@ -57,6 +58,11 @@ const teamReducer = createReducer(initialState, (builder) => {
         isCalculated: false,
       };
     })
+    .addCase(SwapTeamSlots, (state, action) => ({
+      ...state,
+      ...swapSlots(state, action.payload.a, action.payload.b),
+      isCalculated: false,
+    }))
     .addCase(SetLeaderEXData.fulfilled, (state, action) => ({
       ...state,
       leaderEX: action.payload.leaderEX,

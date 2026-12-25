@@ -35,6 +35,24 @@ export function slotCost(card, { bond = true, exs = [] } = {}, senzaiCost = 0, e
 
 const clamp = (value, { min, max }) => Math.min(Math.max(value, min), max);
 
+export const SLOT_LABELS = ['隊長', '隊員2', '隊員3', '隊員4', '隊員5', '援助者'];
+
+const MEMBER_DEFAULTS = { exas: false, bond: true, legend: false };
+
+// Slots 0-4 are the leader and members, 5 is the helper. A helper never has EX-AS or 羈絆, and
+// its legend state never applies, so those settings drop on the way in and reset on the way out.
+export function swapSlots({ teamSlot, helperSlot }, a, b) {
+  const slots = [...teamSlot, helperSlot];
+  [slots[a], slots[b]] = [slots[b], slots[a]];
+  const {
+    exas, bond, legend, ...helper
+  } = slots[5];
+  return {
+    teamSlot: slots.slice(0, 5).map((slot) => ({ ...MEMBER_DEFAULTS, ...slot })),
+    helperSlot: helper,
+  };
+}
+
 /**
  * Decodes a serialized code into a team configuration object.
  *
