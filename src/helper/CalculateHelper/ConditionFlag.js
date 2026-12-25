@@ -419,7 +419,8 @@ const ssRelativeList = [
   },
 ];
 
-export function skillRelative(szData, fullTeam, tar, debug = false) {
+// The boosts one 潛能 gives the skills of the member at `tar`.
+function boostsFor(szData, fullTeam, tar, debug) {
   // Boosts name an SS by its bare type, without the effects listed in 【】 or the reach in ()
   // (「解除效果大魔術」 for 「解除效果大魔術(全體)【防禦＆…】」), and may name either SS.
   const card = fullTeam[tar];
@@ -475,4 +476,10 @@ export function skillRelative(szData, fullTeam, tar, debug = false) {
   logDebug('skillRelative/statistics', { szData, team, statistics }, debug);
 
   return statistics;
+}
+
+export function skillRelative(szData, fullTeam, tar, debug = false) {
+  // 「隊友的…技能」 boosts each member whose skill it names, the holder included.
+  if (!szData.info.startsWith('隊友的')) return boostsFor(szData, fullTeam, tar, debug);
+  return fullTeam.flatMap((card, i) => (card?.id ? boostsFor(szData, fullTeam, i, debug) : []));
 }
