@@ -1,16 +1,6 @@
 import ButtonLogClass, { styleValue } from 'blm-log/es';
 
 /**
- * 初始化 effect 物件
- * @param {number} len - 物件長度
- * @param {string} type - 物件類型
- * @return {object} - 初始化後的 effect 物件
- */
-export function initEffect(len, type) {
-  return { target: Array(len).fill(false), [type]: 0 };
-}
-
-/**
  * 初始化 flag 物件
  * @param {number} len - 物件長度
  * @param {string} type - 物件類型

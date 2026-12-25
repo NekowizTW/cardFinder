@@ -8,7 +8,7 @@ cardFinder 的隊伍頁現在用 `src/helper/senzaiEffects.js`，在瀏覽器裡
 2. 在 `cardBase.js` 產生 `Senzai` 之後，為每條潛能加上兩個欄位：
    - `effects`：`parseSenzaiEffects(info || name).effects`
    - `effectsLeftover`：沒有被任何規則吃掉的文字，完全解析時為 `''`
-3. 把 `data_scripts/senzaiEffectsCheck.js` 移植成 `pnpm senzaiEffects:check <cards dir>`。新潛能上線時，它會列出「看起來是數值效果，但沒解析到」的條目。目前的資料是 0 條，解析成功 1665 / 2635（其餘是心眼、問題類型這類非數值潛能，由其他處理器負責）。
+3. 把 `data_scripts/senzaiEffectsCheck.js` 移植成 `pnpm senzaiEffects:check <cards dir>`。新潛能上線時，它會列出「看起來是數值效果，但沒解析到」的條目。目前的資料是 0 條，解析成功 1729 / 2646（其餘是心眼、問題類型這類非數值潛能，由其他處理器負責）。
 4. cardFinder 改成直接讀 `senzai.effects`，刪掉 `parseCached`（`src/helper/CalculateHelper/index.js`）。effects 的結構定義在 `senzaiEffects.js` 開頭的 JSDoc typedef（`Effect`、`Target`、`Condition`）。
 5. 搬過去之後，`const`、`const1`、`const2`、`ratio*`、`breed*`、`elmts` 這些位置欄位就不再需要了，因為它們的意義要靠欄位順序去猜（見第 2 節）。
 
@@ -25,7 +25,7 @@ cardFinder 的隊伍頁現在用 `src/helper/senzaiEffects.js`，在瀏覽器裡
 - 「全種族HP上升ⅩⅡ‧若自己為特殊技能型態時上升Ⅴ」：名稱是 1200，描述是 1000。
 - 「全種族攻擊力上升ⅩⅡ‧若為隊長時上升Ⅵ」：名稱的追加值是 600，描述是 500。
 
-**沒有 `type` 的潛能（15 條）**，例如 殘燼之刃【激焰增幅】、大風水師的法杖。
+**沒有 `type` 的潛能（17 條）**，例如 殘燼之刃【激焰增幅】、大風水師的法杖。
 
 **錯字。** 「術士、龍族的的攻擊力上升400點」，解析器目前在正規化時把「的的」合併成「的」。
 
