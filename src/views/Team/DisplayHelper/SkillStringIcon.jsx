@@ -3,10 +3,12 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 const SkillStringIcon = React.memo(({ idx, type, skillTypes }) => {
-  const flatSkills = skillTypes.reduce((acc, skillType) => {
-    acc.push(...skillType.replace(/【\S+】/, '').split(/[・‧]/));
-    return acc;
-  }, []);
+  // AS and EX-AS types list their effects split by ・ or ‧. An SS type is one skill even with a
+  // dot: the part after it names a variant (技能充填‧連, 蓄積解放大魔術‧印(全體)).
+  const flatSkills = skillTypes.flatMap((skillType) => {
+    const name = skillType.replace(/【\S+】/, '');
+    return type === 'ss' ? [name] : name.split(/[・‧]/);
+  });
 
   const result = [...new Set(flatSkills)];
   return result.map((source) => {

@@ -8,12 +8,12 @@ import { WikiImage } from '../../../components';
 const noteObj = {
   answerRatio: { fmt: '得知盤面答對率', image: 'Senzai_心眼.png' },
   answerReset: { fmt: '答題重置', image: 'Senzai_Answer_reset.png' },
-  answerTime: { fmt: '答題技能延長秒數', image: 'Senzai_AS.png' },
+  answerTime: { fmt: 'EXCELLENT回答時間延長', image: 'Senzai_AS.png' },
   boxDropChance: { fmt: '微幅提升掉寶率', image: 'Senzai_Drop.png' },
   boxOccurance: { fmt: '寶箱出現率上升', image: 'Senzai_Drop.png' },
   cardExp: { fmt: '提升契約經驗值', image: 'ExAwake_契約經驗值上升.png' },
   chainBoost: { fmt: '任務開始時賦予增加連鎖數', image: 'Senzai_Chain_boost.png' },
-  chainSecure: { fmt: '保護連鎖回合數', image: 'Senzai_Chain_guard.png' },
+  chainSecure: { fmt: '保護連鎖次數', image: 'Senzai_Chain_guard.png' },
   coin: { fmt: '提升獲得的金幣', image: 'Senzai_Gold.png' },
   difficultyDrop: { fmt: '問答難易度下降等級', image: 'Senzai_Difficulty_down.png' },
   enermyAngerCondition: { fmt: '識破敵人的憤怒條件', image: 'Senzai_心眼・怒.png' },
@@ -38,6 +38,8 @@ const noteObj = {
     火: { fmt: '火屬性問題類型較容易出現', image: 'Senzai_Panel_boost_F.png' },
     水: { fmt: '水屬性問題類型較容易出現', image: 'Senzai_Panel_boost_W.png' },
     雷: { fmt: '雷屬性問題類型較容易出現', image: 'Senzai_Panel_boost_T.png' },
+    光: { fmt: '光屬性問題類型較容易出現', image: 'Senzai_Panel_boost_L.png' },
+    闇: { fmt: '闇屬性問題類型較容易出現', image: 'Senzai_Panel_boost_D.png' },
   },
   recoverAtEnd: { fmt: '戰鬥結束後回復全體隊友', image: 'Senzai_Recover.png' },
 };
@@ -128,7 +130,7 @@ export default function GlobalSenzai({ globalFlags }) {
             {noteObj.chainSecure.fmt}
             ：
             {globalFlags.chainSecure}
-            回合
+            次
           </li>
           )}
           {!!globalFlags.recoverAtEnd && (
@@ -155,36 +157,23 @@ export default function GlobalSenzai({ globalFlags }) {
               {noteObj.questionCategoryUp[category].fmt}
             </li>
           )) : null}
-          {globalFlags.questionPropUp !== undefined && globalFlags.questionPropUp['火'] !== 0 && (
-          <li key="questionPropUp_火">
-            <WikiImage filename={noteObj.questionPropUp['火'].image} height={24} width={24} />
-            {noteObj.questionPropUp['火'].fmt}
-            ：
-            {globalFlags.questionPropUp['火']}
-          </li>
-          )}
-          {globalFlags.questionPropUp !== undefined && globalFlags.questionPropUp['水'] !== 0 && (
-          <li key="questionPropUp_水">
-            <WikiImage filename={noteObj.questionPropUp['水'].image} height={24} width={24} />
-            {noteObj.questionPropUp['水'].fmt}
-            ：
-            {globalFlags.questionPropUp['水']}
-          </li>
-          )}
-          {globalFlags.questionPropUp !== undefined && globalFlags.questionPropUp['雷'] !== 0 && (
-          <li key="questionPropUp_雷">
-            <WikiImage filename={noteObj.questionPropUp['雷'].image} height={24} width={24} />
-            {noteObj.questionPropUp['雷'].fmt}
-            ：
-            {globalFlags.questionPropUp['雷']}
-          </li>
-          )}
+          {Object.entries(globalFlags.questionPropUp ?? {})
+            .filter(([, cnt]) => cnt !== 0)
+            .map(([prop, cnt]) => (
+              <li key={`questionPropUp_${prop}`}>
+                <WikiImage filename={noteObj.questionPropUp[prop].image} height={24} width={24} />
+                {noteObj.questionPropUp[prop].fmt}
+                ：
+                {cnt}
+              </li>
+            ))}
           {globalFlags.difficultyDrop !== undefined && (
-          <li key="difficultyDrop">
+          <li key="difficultyDrop" title="多張同時裝備時是否疊加不明，此處顯示最高等級">
             <WikiImage filename={noteObj.difficultyDrop.image} height={24} width={24} />
             {noteObj.difficultyDrop.fmt}
             ：
             {globalFlags.difficultyDrop + 1}
+            （最高等級）
           </li>
           )}
         </ul>

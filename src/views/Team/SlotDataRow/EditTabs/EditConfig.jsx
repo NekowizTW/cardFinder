@@ -15,8 +15,8 @@ export default function EditConfig() {
   };
 
   const handleChangeMana = (e) => {
-    const parsedVal = Number.parseInt(e.target.value, 10) || slotData.szSlot;
-    onUpdate(parsedVal, 'mana');
+    const parsedVal = Number.parseInt(e.target.value, 10);
+    onUpdate(Number.isNaN(parsedVal) ? slotData.mana : parsedVal, 'mana');
     setTempMana(e.target.value);
   };
 
@@ -28,6 +28,16 @@ export default function EditConfig() {
   const handleChangeEXAS = (checked) => {
     if (slotData.idx === 5) return;
     onUpdate(checked, 'exas');
+  };
+
+  const handleChangeLegend = (checked) => {
+    if (slotData.idx === 5) return;
+    onUpdate(checked, 'legend');
+  };
+
+  const handleChangeBond = (checked) => {
+    if (slotData.idx === 5) return;
+    onUpdate(checked, 'bond');
   };
 
   return (
@@ -91,6 +101,22 @@ export default function EditConfig() {
           disabled={slotData.idx === 5}
           label="啟用EXAS"
           onChange={handleChangeEXAS}
+        />
+      </div>
+      <div className="pure-controls">
+        <CustomSwitch
+          checked={slotData.idx !== 5 && slotData.bond !== false}
+          disabled={slotData.idx === 5}
+          label="羈絆減免 COST（×0.8）"
+          onChange={handleChangeBond}
+        />
+      </div>
+      <div className="pure-controls">
+        <CustomSwitch
+          checked={slotData.idx !== 5 && !!slotData.legend}
+          disabled={slotData.idx === 5}
+          label="傳奇型態（計入L潛能）"
+          onChange={handleChangeLegend}
         />
       </div>
     </div>

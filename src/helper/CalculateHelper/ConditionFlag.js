@@ -1,4 +1,5 @@
 import {
+  bracketParts,
   fetchValFromInfo,
   infoRegexChecker,
   initFlag,
@@ -44,11 +45,14 @@ const conditionalFlagList = [
   },
   {
     name: 'defend from enermy status skill',
-    regex: /使敵方技能的(\S+)失效/,
+    regex: /使敵方技能的?(\S+?)失效/,
     handler: ({ info }, team, tar) => {
       const flag = initFlag(team.length, 'skillDefense');
       flag.target[tar] = true;
-      flag.skillDefense = fetchValFromInfo(info, /使敵方技能的(\S+)失效/).split('、');
+      // 「特殊技能、答題技能封印」 and 「特殊‧答題技能封印」 leave 封印 off the first item.
+      flag.skillDefense = fetchValFromInfo(info, /使敵方技能的?(\S+?)失效/)
+        .split(/[、‧]/)
+        .map((item) => (/^(特殊|答題)(技能)?$/.test(item) ? `${item.slice(0, 2)}技能封印` : item));
       return flag;
     },
   },
@@ -59,47 +63,6 @@ const conditionalFlagList = [
       const flag = initFlag(team.length, 'skillDefense');
       flag.target[tar] = true;
       flag.skillDefense = ['強制前進'];
-      return flag;
-    },
-  },
-  {
-    name: 'defend direct damage from prop enermy by ratio',
-    regex: /減輕\d+%(\S+)屬性傷害/,
-    handler: ({ elmts, ratio }, team, tar) => {
-      const flag = initFlag(team.length, 'propDefense');
-      flag.target[tar] = true;
-      flag.propDefense = {
-        elmts,
-        ratio: strToInt(ratio),
-      };
-      return flag;
-    },
-  },
-  {
-    name: 'defend direct damage from prop enermy by constant',
-    regex: /減輕\d+點(\S+)屬性傷害/,
-    handler: ({ elmts, const: val }, team, tar) => {
-      const flag = initFlag(team.length, 'propDefense');
-      flag.target[tar] = true;
-      flag.propDefense = {
-        elmts: elmts.split(''),
-        const: strToInt(val),
-      };
-      return flag;
-    },
-  },
-  {
-    name: 'defend direct damage from breed enermy by ratio',
-    regex: /減輕\d+%(\S+)敵人造成的傷害/,
-    handler: ({
-      breed, breed1, breed2, ratio,
-    }, team, tar) => {
-      const flag = initFlag(team.length, 'breedDefense');
-      flag.target[tar] = true;
-      flag.breedDefense = {
-        breed: mutualInput(breed, breed1, breed2),
-        ratio: Number.parseInt(ratio, 10),
-      };
       return flag;
     },
   },
@@ -125,6 +88,36 @@ export function conditionFlag(szData, team, tar, debug = false) {
   return statistics;
 }
 
+// 「（處於傳奇模式狀態時可任意發動）」: a once-per-quest skill tapped in 傳奇型態.
+const LEGEND_SKILL = /[（(]處於傳奇(?:模式|型態)狀態時可任意發動[）)]/;
+
+// A skill the player uses by tapping the card once its 【條件】 holds: 「…時可發動」.
+export function activeSkill({ name, info, filename }, team, tar) {
+  if (LEGEND_SKILL.test(info)) {
+    const flag = initFlag(team.length, 'activeSkill');
+    flag.target[tar] = true;
+    flag.activeSkill = {
+      name, image: filename, effect: info.replace(LEGEND_SKILL, ''), condition: '傳奇型態時',
+    };
+    return [flag];
+  }
+  if (!/【條件】[^/]*時可發動/.test(info)) return [];
+  const parts = bracketParts(info);
+  const modeEffect = parts[team[tar].exasMode ? 'EX-AS型態時效果' : '特殊技能型態時效果'];
+  const flag = initFlag(team.length, 'activeSkill');
+  flag.target[tar] = true;
+  flag.activeSkill = {
+    name,
+    image: filename,
+    effect: parts.效果 ?? modeEffect,
+    races: parts.目標種族,
+    condition: parts.條件.replace(/時可發動.*$/, ''),
+  };
+  return [flag];
+}
+
+const hasAsType = (card, asType) => card.asData.type.split(/[・‧]+/).includes(asType);
+
 const asRelativeList = [
   {
     name: 'as skill enhance',
@@ -137,6 +130,21 @@ const asRelativeList = [
         ratio: strToInt(ratio),
         const: strToInt(val),
       };
+      return flag;
+    },
+  },
+  {
+    // Newer wording names the AS by its type alone: 「連擊傷害的效果值上升500點」, 「AS「連鎖攻擊」…」.
+    name: 'as skill enhance (named by type)',
+    regex: /^(?:AS「[^」]+」|[^「」]+)的效果值上升\d+點$/,
+    handler: ({ info, ratio, const: val }, team, tar) => {
+      const subject = info.replace(/^AS「/, '');
+      const { type } = team[tar].asData;
+      if (!type.split(/[・‧]+/).some((asType) => subject.startsWith(asType))) return undefined;
+
+      const flag = initFlag(team.length, 'asUp');
+      flag.target[tar] = true;
+      flag.asUp = { type, ratio: strToInt(ratio), const: strToInt(val) };
       return flag;
     },
   },
@@ -157,9 +165,9 @@ const asRelativeList = [
   },
   {
     name: 'as skill enhance (add times on combo)',
-    regex: /答題技能「連擊」的連擊數增加\d+/,
+    regex: /^(?:答題技能「連擊」的)?連擊數增加\d+$/,
     handler: ({ const: val }, team, tar) => {
-      if (team[tar].asData.type !== '強化複屬性攻擊') return undefined;
+      if (!hasAsType(team[tar], '連擊')) return undefined;
 
       const flag = initFlag(team.length, 'asUp');
       flag.target[tar] = true;
@@ -174,7 +182,7 @@ const asRelativeList = [
     name: 'as skill enhance (add range on gamble)',
     regex: /答題技能「賭博攻擊」之效果/,
     handler: ({ ratio1, ratio2 }, team, tar) => {
-      if (team[tar].asData.type !== '強化複屬性攻擊') return undefined;
+      if (!hasAsType(team[tar], '賭博攻擊')) return undefined;
 
       const flag = initFlag(team.length, 'asUp');
       flag.target[tar] = true;
@@ -183,7 +191,7 @@ const asRelativeList = [
         ratio: [
           Number.parseInt(ratio1, 10),
           Number.parseInt(ratio2, 10),
-        ].sort(),
+        ].sort((a, b) => a - b),
       };
       return flag;
     },
@@ -203,7 +211,7 @@ const ssRelativeList = [
     handler: ({
       info, ratio, ratio1, ratio2, const: val, const1: val1, const2: val2,
     }, team, tar) => {
-      if (!info.includes(team[tar].ssData.type)) return undefined;
+      if (!info.includes(`「${team[tar].ssData.type}」`)) return undefined;
 
       const flag = initFlag(team.length, 'ssUp');
       flag.target[tar] = true;
@@ -261,7 +269,7 @@ const ssRelativeList = [
     name: 'ss skill enhance (combo)',
     regex: /特殊技能「\S+」的連擊數增加\d+/,
     handler: ({ info, const: val }, team, tar) => {
-      if (!info.includes(team[tar].ssData.type)) return undefined;
+      if (!info.includes(`「${team[tar].ssData.type}」`)) return undefined;
 
       const flag = initFlag(team.length, 'ssUp');
       flag.target[tar] = true;
@@ -411,13 +419,22 @@ const ssRelativeList = [
   },
 ];
 
-export function skillRelative(szData, team, tar, debug = false) {
+export function skillRelative(szData, fullTeam, tar, debug = false) {
+  // Boosts name an SS by its bare type, without the effects listed in 【】 or the reach in ()
+  // (「解除效果大魔術」 for 「解除效果大魔術(全體)【防禦＆…】」), and may name either SS.
+  const card = fullTeam[tar];
+  const bareTypes = [card.ssData, card.ss2Data]
+    .map((ss) => ss?.type?.replace(/【[^】]*】/g, '').replace(/\([^)]*\)$/, ''))
+    .filter(Boolean);
+  const ssType = bareTypes.find((type) => szData.info.includes(`「${type}」`)) ?? bareTypes[0];
+  const team = fullTeam.with(tar, { ...card, ssData: { ...card.ssData, type: ssType } });
   const asTypes = team[tar].asData.type.split(/[・‧]+/);
   const asFlagArr = asRelativeList.map(({ name, regex, handler }) => {
     if (asTypes.every((asType) => !szData.info.includes(asType))) return { name, flag: undefined };
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
     const flag = handler(szData, team, tar);
+    if (!flag) return { name, flag };
     flag.asUp = removeUndefinedProp(flag.asUp);
 
     logDebug(`skillRelative/asUp/${name}`, flag, debug);
@@ -426,7 +443,7 @@ export function skillRelative(szData, team, tar, debug = false) {
   });
 
   const ssFlagArr = ssRelativeList.map(({ name, regex, handler }) => {
-    if (!szData.info.includes(team[tar].ssData.type)) return { name, flag: undefined };
+    if (!szData.info.includes(`「${ssType}」`)) return { name, flag: undefined };
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
     const flag = handler(szData, team, tar);
@@ -437,10 +454,23 @@ export function skillRelative(szData, team, tar, debug = false) {
     return { name, flag };
   });
 
-  const statistics = [...asFlagArr, ...ssFlagArr]
-    .map(({ flag }) => flag)
-    .filter((flag) => !!flag)
-    .flatMap((flag) => (Array.isArray(flag) ? flag : [flag]));
+  // One flag per skill and 潛能: several handlers can match one description, and one no handler
+  // knows still enhances the skill it names.
+  const firstOr = (flagArr, key, named) => {
+    const found = flagArr.find(({ flag }) => !!flag)?.flag;
+    if (found || !named) return found;
+    const flag = initFlag(team.length, key);
+    flag.target[tar] = true;
+    flag[key] = {};
+    return flag;
+  };
+  const ssFlag = firstOr(ssFlagArr, 'ssUp', szData.info.includes(`「${team[tar].ssData.type}」`));
+  // A card in EX-AS型態 never casts its SS, so an SS boost does nothing there.
+  if (ssFlag && card.exasMode) ssFlag.ssUp = { ...ssFlag.ssUp, notCast: true };
+  const statistics = [
+    firstOr(asFlagArr, 'asUp', asTypes.some((asType) => szData.info.includes(`「${asType}」`))),
+    ssFlag,
+  ].filter((flag) => !!flag);
 
   logDebug('skillRelative/statistics', { szData, team, statistics }, debug);
 

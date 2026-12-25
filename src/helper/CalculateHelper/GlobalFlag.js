@@ -26,7 +26,7 @@ const statisticsFlagList = [
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'exp');
       flag.global = true;
-      flag.exp = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag.exp = strToInt(fetchValFromInfo(info, /(\d+)%/));
       return flag;
     },
   },
@@ -36,7 +36,7 @@ const statisticsFlagList = [
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'coin');
       flag.global = true;
-      flag.coin = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag.coin = strToInt(fetchValFromInfo(info, /(\d+)%/));
       return flag;
     },
   },
@@ -46,10 +46,10 @@ const statisticsFlagList = [
     handler: ({ info }, team) => {
       const flag1 = initFlag(team.length, 'exp');
       flag1.global = true;
-      flag1.exp = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag1.exp = strToInt(fetchValFromInfo(info, /(\d+)%/));
       const flag2 = initFlag(team.length, 'coin');
       flag2.global = true;
-      flag2.coin = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag2.coin = strToInt(fetchValFromInfo(info, /(\d+)%/));
       return [flag1, flag2];
     },
   },
@@ -72,7 +72,7 @@ const statisticsFlagList = [
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'cardExp');
       flag.global = true;
-      flag.cardExp = strToInt(fetchValFromInfo(info, /\d+%/));
+      flag.cardExp = strToInt(fetchValFromInfo(info, /(\d+)%/));
       return flag;
     },
   },
@@ -98,23 +98,31 @@ const statisticsFlagList = [
   },
 ];
 
+// Levels 1-5 by wording, no published amounts: 微幅, plain 下降, 中幅, 大幅, 顯著. 大幅 is taken as
+// level 4 only because it is the one wording between 中幅 (Ⅲ) and 顯著 (Ⅴ).
+const DIFFICULTY_DROP = /問(?:答|題)難易度(微幅|中幅|大幅|顯著)?下降/;
+const DIFFICULTY_LEVELS = ['微幅', '', '中幅', '大幅', '顯著'];
+
+export function difficultyDropFlag({ info }, team) {
+  const m = info.match(DIFFICULTY_DROP);
+  if (!m) return [];
+  const flag = initFlag(team.length, 'difficultyDrop');
+  flag.global = true;
+  flag.difficultyDrop = DIFFICULTY_LEVELS.indexOf(m[1] ?? '');
+  return [flag];
+}
+
 // effect on answer the question
 const questionConfigList = [
   {
     name: 'drop question difficulty',
-    regex: /問答難易度(\S*)下降/,
-    handler: ({ info }, team) => {
-      const flag = initFlag(team.length, 'difficultyDrop');
-      const str = fetchValFromInfo(info, /問答難易度(\S*)下降/);
-      const arr = ['微幅', '', '中幅', '大幅', '顯著'];
-      flag.global = true;
-      flag.difficultyDrop = arr.indexOf(str);
-      return flag;
-    },
+    regex: DIFFICULTY_DROP,
+    handler: (szData, team) => difficultyDropFlag(szData, team)[0],
   },
   {
+    // The wiki now calls 答題技能延長 「延長N秒EXCELLENT回答時間」.
     name: 'extend answer skill time',
-    regex: /(答題技能發動時間延長\d+秒)|(延長\d+秒答題技能時間限制)/,
+    regex: /(答題技能發動時間延長\d+秒)|(延長\d+秒答題技能時間限制)|(延長\d+秒EXCELLENT回答時間)/,
     handler: ({ const: val }, team) => {
       const flag = initFlag(team.length, 'answerTime');
       flag.global = true;
@@ -134,13 +142,18 @@ const questionConfigList = [
   },
   {
     name: 'increase prop occurance for questions',
-    regex: /(火|水|雷)屬性問題類型較容易出現/,
-    handler: ({ info, elmts }, team) => {
+    regex: /[火水雷光闇]屬性問題類型較容易出現/,
+    handler: ({ info, elmts }, team, tar) => {
+      // 「任務開始時，若自身主屬性為X屬性」 is checked once at quest start, so an enemy's
+      // 主複屬反轉 later cannot switch it off. The card's own main attribute decides it.
+      const ownProp = info.match(/若自身主屬性為(.)屬性/)?.[1];
+      if (ownProp && team[tar].prop !== ownProp) return undefined;
       const flag = initFlag(team.length, 'questionProp');
       flag.global = true;
+      const effectValue = fetchValFromInfo(info, /（效果值：(\S+)）/);
       flag.questionPropUp = {
         prop: elmts,
-        cnt: fullWidthNumber2Integer(fetchValFromInfo(info, /（效果值：(\S+)）/)) ?? 1,
+        cnt: effectValue ? fullWidthNumber2Integer(effectValue) : 1,
       };
       return flag;
     },
@@ -165,7 +178,7 @@ const chainEffectList = [
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'chainSecure');
       flag.global = true;
-      flag.chainSecure = '一二三四五'.indexOf(fetchValFromInfo(info, /僅限(\S)次/)) + 1;
+      flag.chainSecure = '一二三四五六七八九十'.indexOf(fetchValFromInfo(info, /僅限(\S)次/)) + 1;
       return flag;
     },
   },
@@ -181,11 +194,11 @@ const chainEffectList = [
   },
 ];
 
-export function globalFlag(szData, team, debug = false) {
+export function globalFlag(szData, team, tar, debug = false) {
   const statisticsFlagArr = statisticsFlagList.map(({ name, regex, handler }) => {
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
-    const flag = handler(szData, team);
+    const flag = handler(szData, team, tar);
 
     logDebug(`globalFlag/statisticsFlag/${name}`, flag, debug);
 
@@ -195,7 +208,7 @@ export function globalFlag(szData, team, debug = false) {
   const questionConfigFlagArr = questionConfigList.map(({ name, regex, handler }) => {
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
-    const flag = handler(szData, team);
+    const flag = handler(szData, team, tar);
 
     logDebug(`globalFlag/questionConfig/${name}`, flag, debug);
 
@@ -205,7 +218,7 @@ export function globalFlag(szData, team, debug = false) {
   const chainEffectFlagArr = chainEffectList.map(({ name, regex, handler }) => {
     if (!infoRegexChecker(szData.info, regex)) return { name, flag: undefined };
 
-    const flag = handler(szData, team);
+    const flag = handler(szData, team, tar);
 
     logDebug(`globalFlag/chainEffect/${name}`, flag, debug);
 
@@ -229,23 +242,7 @@ const recoverAtEndList = [
     regex: /戰鬥結束後回復全體隊友\d+%HP/,
     handler: ({ info }, team) => {
       const flag = initFlag(team.length, 'recoverAtEnd');
-      flag.target = Array.from(new Array(team.length), () => true);
-      flag.recoverAtEnd = {
-        ratio: strToInt(fetchValFromInfo(info, /(\d+)%HP/)),
-      };
-      if (team.length === 6) flag.target[5] = false;
-      return flag;
-    },
-  },
-  {
-    name: 'recover specified seirei at end',
-    regex: /戰鬥結束後，回復「\S+」精靈\d+%HP/,
-    handler: ({ info }, team) => {
-      const flag = initFlag(team.length, 'recoverAtEnd');
-      flag.target = team.map((card) => {
-        if (card.obtainType === undefined) return false;
-        return info.includes(card.obtainType.title);
-      });
+      flag.global = true;
       flag.recoverAtEnd = {
         ratio: strToInt(fetchValFromInfo(info, /(\d+)%HP/)),
       };
@@ -380,7 +377,7 @@ export function groupGlobal(globalFlags, effect) {
     nextGlobalFlags.answerReset = true;
   }
   if (effect.answerTime !== undefined) {
-    nextGlobalFlags.answerTime = Math.max(globalFlag.answerTime, effect.answerTime);
+    nextGlobalFlags.answerTime = Math.max(globalFlags.answerTime ?? 0, effect.answerTime);
   }
   if (effect.boxDropChance !== undefined) {
     nextGlobalFlags.boxDropChance = true;
@@ -405,8 +402,10 @@ export function groupGlobal(globalFlags, effect) {
     nextGlobalFlags.coin += effect.coin;
   }
   if (effect.difficultyDrop !== undefined) {
-    nextGlobalFlags.difficultyDrop = globalFlags.difficultyDrop || 0;
-    nextGlobalFlags.difficultyDrop = Math.max(globalFlags.difficultyDrop, effect.difficultyDrop);
+    nextGlobalFlags.difficultyDrop = Math.max(
+      globalFlags.difficultyDrop ?? 0,
+      effect.difficultyDrop,
+    );
   }
   if (effect.enermyAngerCondition !== undefined) {
     nextGlobalFlags.enermyAngerCondition = true;
@@ -432,8 +431,9 @@ export function groupGlobal(globalFlags, effect) {
     nextGlobalFlags.questionCategoryUp.push(effect.questionCategoryUp);
   }
   if (effect.questionPropUp !== undefined) {
-    nextGlobalFlags.questionPropUp = globalFlags.questionPropUp || { 火: 0, 水: 0, 雷: 0 };
-    nextGlobalFlags.questionPropUp[effect.questionPropUp.prop] += effect.questionPropUp.cnt;
+    nextGlobalFlags.questionPropUp = { ...globalFlags.questionPropUp };
+    nextGlobalFlags.questionPropUp[effect.questionPropUp.prop] = (
+      nextGlobalFlags.questionPropUp[effect.questionPropUp.prop] ?? 0) + effect.questionPropUp.cnt;
   }
   if (effect.recoverAtEnd !== undefined) {
     nextGlobalFlags.recoverAtEnd = globalFlags.recoverAtEnd || 0;

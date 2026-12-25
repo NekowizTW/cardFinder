@@ -1,13 +1,17 @@
 import React from 'react';
 
 import { toPng } from 'html-to-image';
-import { Copy, ScreenShare } from 'lucide-react';
+import { Copy, Eraser, ScreenShare } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 
 import LeaderEXRow from './LeaderEXRow';
 import SlotDataRow from './SlotDataRow';
-import { encode } from './utils';
-import { SetLeaderEXData, SetTeamSlotData, UpdateCalculation } from '../../actions/teamActions';
+import { encode, slotCost } from './utils';
+import {
+  ClearTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, UpdateCalculation,
+} from '../../actions/teamActions';
+import { CustomSwitch } from '../../components';
 import useOnScreenShotMode from '../../hooks/useOnScreenShotMode';
 
 const getPagePrefix = () => {
@@ -18,17 +22,21 @@ const getPagePrefix = () => {
 export default function Builder() {
   const [dismiss, setDismiss] = React.useState(false);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const captureRef = React.useRef(null);
   const {
-    leaderEX, teamSlot, helperSlot, isCalculated, calculated, errorSenzai,
+    leaderEX, teamSlot, helperSlot, withHelper, isCalculated, calculated,
+    calculatedWithHelper, errorSenzai,
   } = useSelector((state) => state.team);
+  const { sourceCards, sourceEXCards } = useSelector((state) => state.cards);
   const [copyStatus, setCopyStatus] = React.useState(false);
   const { isEnabled, toggle } = useOnScreenShotMode();
 
-  const teamFullUrl = React.useMemo(() => {
-    const encodedUrl = encode({ leaderEX, teamSlot, helperSlot });
-    return `${getPagePrefix()}/${encodedUrl}`;
-  }, [leaderEX, teamSlot, helperSlot]);
+  const teamCode = React.useMemo(
+    () => encode({ leaderEX, teamSlot, helperSlot }),
+    [leaderEX, teamSlot, helperSlot],
+  );
+  const teamFullUrl = `${getPagePrefix()}/${teamCode}`;
 
   const reportMessage = ['使用隊伍搜尋器計算潛能時發生問題，潛能列表如下：', ...errorSenzai].join('\n');
   const reportLink = [
@@ -43,7 +51,7 @@ export default function Builder() {
     toPng(captureRef.current, { cacheBust: true })
       .then((dataUrl) => {
         const link = document.createElement('a');
-        link.download = `Team${encode({ leaderEX, teamSlot, helperSlot })}.png`;
+        link.download = `Team${teamCode}.png`;
         link.href = dataUrl;
         link.click();
         toggle();
@@ -52,6 +60,13 @@ export default function Builder() {
         // eslint-disable-next-line no-console
         console.log(err);
       });
+  };
+
+  // A new history entry rather than a replace, so the browser's back button restores the team.
+  // The store empties first; the route is then already in step and is not rewritten back.
+  const handleClear = () => {
+    dispatch(ClearTeam());
+    navigate('/team');
   };
 
   const handleCopyUrl = () => {
@@ -75,6 +90,19 @@ export default function Builder() {
       dispatch(UpdateCalculation({ team: [...teamSlot, helperSlot] }));
     }
   }, [dispatch, helperSlot, isCalculated, teamSlot]);
+
+  const members = teamSlot.filter(({ id }) => id !== '-1');
+  const allLegend = members.length > 0 && members.every(({ legend }) => legend);
+
+  // The in-game team screen shows stats before a helper is picked; the helper's own row only
+  // makes sense with the helper counted.
+  const summandOf = (idx) => (withHelper || idx === 5 ? calculatedWithHelper : calculated)[idx];
+
+  // The in-game team COST counts the leader and the four members, not the helper.
+  const totalCost = teamSlot.reduce((sum, slot, idx) => {
+    const card = sourceCards.find(({ id }) => id === slot.id);
+    return card ? sum + slotCost(card, slot, summandOf(idx)?.cost ?? 0, sourceEXCards) : sum;
+  }, 0);
 
   const allSlots = [...teamSlot, helperSlot].map((slot, idx) => ({ ...slot, idx }));
 
@@ -109,6 +137,16 @@ export default function Builder() {
             <ScreenShare size={16} />
             {isEnabled ? '生成中' : '下載截圖'}
           </button>
+          <button
+            className="button-error pure-button"
+            onClick={handleClear}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            title="瀏覽器的上一頁可以找回清除前的隊伍"
+            type="button"
+          >
+            <Eraser size={16} />
+            清除隊伍
+          </button>
         </div>
       </div>
       {errorSenzai.length !== 0 && !dismiss && (
@@ -138,6 +176,22 @@ export default function Builder() {
       >
         <div>
           <h4>隊伍內容</h4>
+          <div
+            className={`pure-form ${isEnabled ? 'hide' : ''}`}
+            style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}
+          >
+            <CustomSwitch
+              checked={allLegend}
+              label="全部隊員傳奇型態（計入L潛能）"
+              onChange={(checked) => dispatch(SetLegendMode({ legend: checked }))}
+            />
+            <CustomSwitch
+              checked={withHelper}
+              label="計入援助者潛能（進入任務後）"
+              onChange={(checked) => dispatch(SetHelperMode(checked))}
+            />
+          </div>
+          <p>{`隊伍總 COST：${totalCost}（隊長與 4 名隊員，不含援助者）`}</p>
           <div className="">
             {allSlots
               .map((slot, idx) => ({ ...slot, idx }))
@@ -145,7 +199,7 @@ export default function Builder() {
                 <SlotDataRow
                   key={`team-${slotData.idx}`}
                   onChange={handleChangeSlotData}
-                  senzaiSummand={calculated[slotData.idx]}
+                  senzaiSummand={summandOf(slotData.idx)}
                   slotData={slotData}
                 />
               ))}

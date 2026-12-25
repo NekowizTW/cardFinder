@@ -1,16 +1,6 @@
 import ButtonLogClass, { styleValue } from 'blm-log/es';
 
 /**
- * 初始化 effect 物件
- * @param {number} len - 物件長度
- * @param {string} type - 物件類型
- * @return {object} - 初始化後的 effect 物件
- */
-export function initEffect(len, type) {
-  return { target: Array(len).fill(false), [type]: 0 };
-}
-
-/**
  * 初始化 flag 物件
  * @param {number} len - 物件長度
  * @param {string} type - 物件類型
@@ -86,7 +76,7 @@ export function mutualInput(input, input1, input2) {
  */
 export function infoRegexChecker(info, regex) {
   if (Array.isArray(regex)) {
-    return regex.every((re) => !re.test(info));
+    return regex.some((re) => re.test(info));
   }
 
   return regex.test(info);
@@ -114,4 +104,16 @@ export function logDebug(name, obj, debug = false) {
   // console.debug(`module name: ${name}`);
   // console.log(obj);
   buttonLog.log(obj);
+}
+
+// Skill-like 潛能 write 【key】value parts split by '/', some led by the skill's own name
+// ("會心：【效果】…/【條件】…").
+const BRACKET_PART = /(?:^|\/)(?:[^/【]*：)?【([^】]+)】([^/]*)/g;
+
+/**
+ * @param {string} info
+ * @return {Record<string, string>} each 【key】's text, e.g. { 效果: '…', 條件: '…' }
+ */
+export function bracketParts(info) {
+  return Object.fromEntries([...info.matchAll(BRACKET_PART)].map(([, key, text]) => [key, text]));
 }

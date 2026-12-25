@@ -1,27 +1,31 @@
 import { createReducer } from '@reduxjs/toolkit';
 
 import {
-  RestoreTeam, SetLeaderEXData, SetTeamSlotData, UpdateCalculation,
+  ClearTeam, RestoreTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData,
+  UpdateCalculation,
 } from '../actions/teamActions';
 
 const initCalculate = {
   isCalculated: true,
   calculated: [],
-  globalFlags: {},
+  calculatedWithHelper: [],
+  conditional: { withoutHelper: [], withHelper: [] },
+  globalFlags: { withoutHelper: {}, withHelper: {} },
   certainFlags: [],
   errorSenzai: [],
 };
 
 const initialState = {
   leaderEX: '',
+  withHelper: false,
   teamSlot: Array.from(
     { length: 5 },
     () => ({
-      id: '-1', exas: false, szSlot: 10, mana: 0, exs: [],
+      id: '-1', exas: false, bond: true, legend: false, szSlot: 10, mana: 200, exs: [],
     }),
   ),
   helperSlot: {
-    id: '-1', szSlot: 10, mana: 0, exs: [],
+    id: '-1', szSlot: 10, mana: 200, exs: [],
   },
   ...initCalculate,
 };
@@ -37,7 +41,9 @@ const teamReducer = createReducer(initialState, (builder) => {
     }))
     .addCase(SetTeamSlotData.fulfilled, (state, action) => {
       if (action.payload.index === 5) {
-        const { exas, ...helperSlot } = action.payload.slotData;
+        const {
+          exas, bond, legend, ...helperSlot
+        } = action.payload.slotData;
         return {
           ...state,
           helperSlot,
@@ -55,13 +61,23 @@ const teamReducer = createReducer(initialState, (builder) => {
       ...state,
       leaderEX: action.payload.leaderEX,
     }))
+    .addCase(SetLegendMode.fulfilled, (state, action) => ({
+      ...state,
+      teamSlot: state.teamSlot.map((slot) => ({ ...slot, legend: action.payload.legend })),
+      isCalculated: false,
+    }))
+    .addCase(ClearTeam, (state) => ({
+      ...initialState,
+      withHelper: state.withHelper,
+      isCalculated: false,
+    }))
+    .addCase(SetHelperMode, (state, action) => ({
+      ...state,
+      withHelper: action.payload,
+    }))
     .addCase(UpdateCalculation.fulfilled, (state, action) => ({
       ...state,
-      isCalculated: action.payload.isCalculated,
-      calculated: action.payload.calculated,
-      globalFlags: action.payload.globalFlags,
-      certainFlags: action.payload.certainFlags,
-      errorSenzai: action.payload.errorSenzai,
+      ...action.payload,
     }))
     .addCase(UpdateCalculation.rejected, (state, action) => {
       console.error({ state, action });

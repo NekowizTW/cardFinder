@@ -1,6 +1,7 @@
 import React from 'react';
 
 import PropTypes from 'prop-types';
+import { useSelector } from 'react-redux';
 
 import EditModal from './EditModal';
 import { SenzaiRow, WikiImage } from '../../../components';
@@ -8,27 +9,31 @@ import useGetCard from '../../../hooks/useGetCard';
 import useOnScreenShotMode from '../../../hooks/useOnScreenShotMode';
 import EXSlot from '../DisplayHelper/EXSlot';
 import SkillStringIcon from '../DisplayHelper/SkillStringIcon';
-import { SenzaiSummandFormat, SlotDataFormat } from '../utils';
+import { SenzaiSummandFormat, slotCost, SlotDataFormat } from '../utils';
 
-const getCalculatedData = (card, senzaiSummand) => {
+const getCalculatedData = (card, senzaiSummand, slotData, exCards) => {
   const calcData = {};
+  const mana = card.id ? slotData.mana : 0;
 
-  // ability value
-  calcData.hp = Number.parseInt(card.max_hp, 10) + senzaiSummand.hp;
-  calcData.atk = Number.parseInt(card.max_atk, 10) + senzaiSummand.atk;
-  calcData.cost = Math.ceil(Number.parseInt(card.cost, 10) * 0.8) + senzaiSummand.cost;
+  // HP‧攻擊力反轉 swaps the base values (mana included); the 潛能 bonuses stay where they are.
+  const baseHp = Number.parseInt(card.max_hp, 10) + mana;
+  const baseAtk = Number.parseInt(card.max_atk, 10) + mana;
+  const [hp, atk] = senzaiSummand.swap ? [baseAtk, baseHp] : [baseHp, baseAtk];
+  const minimum = card.id ? 1 : 0;
+  calcData.hp = Math.max(hp + senzaiSummand.hp, minimum);
+  calcData.atk = Math.max(atk + senzaiSummand.atk, 0);
+  calcData.damage = senzaiSummand.damage ?? 1;
+  calcData.cost = slotCost(card, slotData, senzaiSummand.cost, exCards);
 
   // generate if ss exist
   calcData.cdf = [];
   calcData.cds = [];
-  if (card.ssData.turn) {
-    calcData.cdf.push(card.ssData.cdf + senzaiSummand.cdf);
-    calcData.cds.push(card.ssData.cds + senzaiSummand.cds);
-  }
-  if (card.ss2Data.turn) {
-    calcData.cdf.push(card.ss2Data.cdf + senzaiSummand.cdf);
-    calcData.cds.push(card.ss2Data.cds + senzaiSummand.cds);
-  }
+  [card.ssData, card.ss2Data].forEach((ss, i) => {
+    if (!ss.turn) return;
+    const own = senzaiSummand.skillCd?.[i] ?? { cdf: 0, cds: 0 };
+    calcData.cdf.push(ss.cdf + senzaiSummand.cdf + own.cdf);
+    calcData.cds.push(ss.cds + senzaiSummand.cds + own.cds);
+  });
   // clear negative value
   calcData.cdf = calcData.cdf.map((value) => Math.max(0, value));
   calcData.cds = calcData.cds.map((value) => Math.max(0, value));
@@ -61,10 +66,11 @@ export default function SlotDataRow({
   const [open, setOpen] = React.useState(false);
   const { card } = useGetCard(id);
   const { isEnabled, md, rwd } = useOnScreenShotMode();
+  const sourceEXCards = useSelector((state) => state.cards.sourceEXCards);
 
   const calcData = React.useMemo(
-    () => getCalculatedData(card, senzaiSummand),
-    [card, senzaiSummand],
+    () => getCalculatedData(card, senzaiSummand, slotData, sourceEXCards),
+    [card, senzaiSummand, slotData, sourceEXCards],
   );
 
   const handleOpen = () => setOpen(true);
@@ -89,8 +95,16 @@ export default function SlotDataRow({
             </div>
             <div className={`${rwd} pure-u${md}-1-2 numberData`}>
               <p>{calcData.hp}</p>
-              <p>{calcData.atk}</p>
-              <p>{calcData.cost}</p>
+              <p>
+                {calcData.atk}
+                {calcData.damage !== 1 && (
+                  <small title="潛能的傷害倍率">{` ×${Number(calcData.damage.toFixed(3))}`}</small>
+                )}
+              </p>
+              <p>
+                {calcData.cost}
+                {idx !== 5 && slotData.bond === false && <small title="未套用羈絆減免"> (無羈絆)</small>}
+              </p>
               <p className={`${isEnabled ? 'hide' : ''}`}>
                 <CDColumnComponent cdArray={calcData.cdf} />
               </p>
@@ -162,11 +176,12 @@ export default function SlotDataRow({
               {id !== -1 ? szSlot : '0'}
               潛
             </b>
+            {idx !== 5 && !!slotData.legend && <small title="計入L潛能">（傳奇）</small>}
           </p>
           <p style={{ paddingTop: '2em', color: (mana > 200 ? 'green' : 'blue') }}>
             <b>
               +
-              {mana}
+              {id !== '-1' ? mana : 0}
             </b>
           </p>
         </div>
@@ -191,6 +206,6 @@ SlotDataRow.propTypes = {
 
 SlotDataRow.defaultProps = {
   senzaiSummand: {
-    hp: 0, atk: 0, cost: 0, cdf: [0, 0], cds: [0, 0],
+    hp: 0, atk: 0, cost: 0, cdf: 0, cds: 0, damage: 1, swap: false,
   },
 };
