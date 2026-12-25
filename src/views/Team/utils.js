@@ -95,7 +95,8 @@ export function decode(code) {
   // grab team
   let teamIndex = 0;
   code.replace(reTeam, (match, id, mana, szSlot, exas, noBond, legend, ...ex) => {
-    if (teamIndex < 5) {
+    // T0 is an empty slot, kept so the members after it stay in place.
+    if (teamIndex < 5 && id !== 'T0') {
       team.teamSlot[teamIndex].id = id.substring(1);
       team.teamSlot[teamIndex].mana = mana
         ? clamp(Number.parseInt(mana.substring(1), 10), { min: 0, max: 400 })
@@ -110,8 +111,8 @@ export function decode(code) {
         .slice(0, 3)
         .filter((e) => e)
         .map((e) => e.substring(1));
-      teamIndex += 1;
     }
+    teamIndex += 1;
     return match;
   });
 
@@ -169,7 +170,7 @@ export function encode(team) {
   const encodeEx = (ex) => (ex !== undefined ? `E${ex}` : '');
 
   const encodeTeamMember = (teammate) => {
-    if (teammate.id === '-1') return '';
+    if (teammate.id === '-1') return 'T0';
 
     return `T${teammate.id}${
       teammate.mana !== 0 ? `M${teammate.mana}` : ''
@@ -189,9 +190,12 @@ export function encode(team) {
     }${helper.exs.map(encodeEx).join('')}`;
   };
 
+  const members = team.teamSlot.map(encodeTeamMember);
+  while (members.at(-1) === 'T0') members.pop();
+
   const code = [
     team.leaderEX ? `L${team.leaderEX}` : '',
-    ...team.teamSlot.map(encodeTeamMember),
+    ...members,
     encodeHelper(team.helperSlot),
   ].join('');
 
