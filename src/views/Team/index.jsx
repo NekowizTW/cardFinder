@@ -9,6 +9,7 @@ import Statistics from './Statistics';
 import { decode, encode } from './utils';
 import { RestoreTeam } from '../../actions/teamActions';
 import { LoadingOverlay } from '../../components';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useGetCard from '../../hooks/useGetCard';
 import { FETCH_STATUS } from '../../model/variables';
 
@@ -23,6 +24,8 @@ export default function Team() {
   const [restored, setRestored] = React.useState(null);
 
   const ready = !team || restored === team;
+
+  useDocumentTitle('隊伍生成');
 
   React.useEffect(() => {
     if (!team) return undefined;
