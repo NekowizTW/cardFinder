@@ -1,18 +1,17 @@
 import React from 'react';
 
+// The team builder owns screenshot mode; every row reads it here, so one switch hides the
+// edit controls in all of them.
+const ScreenShotContext = React.createContext(false);
+
+export const ScreenShotProvider = ScreenShotContext.Provider;
+
 export default function useOnScreenShotMode() {
-  const [screenShotMode, setScreenShotMode] = React.useState(false);
-
-  const screenShotStyle = React.useMemo(() => ({
-    md: screenShotMode ? '' : '-md',
-    rwd: screenShotMode ? '' : 'pure-u-1',
-  }), [screenShotMode]);
-
-  const toggle = () => setScreenShotMode((prev) => !prev);
+  const isEnabled = React.useContext(ScreenShotContext);
 
   return {
-    isEnabled: screenShotMode,
-    ...screenShotStyle,
-    toggle,
+    isEnabled,
+    md: isEnabled ? '' : '-md',
+    rwd: isEnabled ? '' : 'pure-u-1',
   };
 }

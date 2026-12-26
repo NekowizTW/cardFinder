@@ -2,6 +2,7 @@ import React from 'react';
 
 import { toPng } from 'html-to-image';
 import { Copy, Eraser, ScreenShare } from 'lucide-react';
+import { flushSync } from 'react-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
@@ -13,7 +14,7 @@ import {
   UpdateCalculation,
 } from '../../actions/teamActions';
 import { CustomSwitch } from '../../components';
-import useOnScreenShotMode from '../../hooks/useOnScreenShotMode';
+import { ScreenShotProvider } from '../../hooks/useOnScreenShotMode';
 
 const getPagePrefix = () => {
   const lstSlash = window.location.href.lastIndexOf('team') + 4;
@@ -31,7 +32,7 @@ export default function Builder() {
   } = useSelector((state) => state.team);
   const { sourceCards, sourceEXCards } = useSelector((state) => state.cards);
   const [copyStatus, setCopyStatus] = React.useState(false);
-  const { isEnabled, toggle } = useOnScreenShotMode();
+  const [isEnabled, setIsEnabled] = React.useState(false);
 
   const teamCode = React.useMemo(
     () => encode({ leaderEX, teamSlot, helperSlot }),
@@ -47,20 +48,21 @@ export default function Builder() {
     `&entry.1921144916=${encodeURIComponent(teamFullUrl)}`,
   ].join('');
 
+  // The rows must hide their edit controls before the capture starts, so render first.
   const handleScreenShot = () => {
-    toggle();
+    flushSync(() => setIsEnabled(true));
     toPng(captureRef.current, { cacheBust: true })
       .then((dataUrl) => {
         const link = document.createElement('a');
         link.download = `Team${teamCode}.png`;
         link.href = dataUrl;
         link.click();
-        toggle();
       })
       .catch((err) => {
         // eslint-disable-next-line no-console
         console.log(err);
-      });
+      })
+      .finally(() => setIsEnabled(false));
   };
 
   // A new history entry rather than a replace, so the browser's back button restores the team.
@@ -113,7 +115,7 @@ export default function Builder() {
   const allSlots = [...teamSlot, helperSlot].map((slot, idx) => ({ ...slot, idx }));
 
   return (
-    <React.Fragment>
+    <ScreenShotProvider value={isEnabled}>
       <div className="pure-form">
         <h4>分享組隊成果</h4>
         <input
@@ -183,8 +185,10 @@ export default function Builder() {
         <div>
           <h4>隊伍內容</h4>
           <div
-            className={`pure-form ${isEnabled ? 'hide' : ''}`}
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}
+            className="pure-form"
+            style={{
+              display: isEnabled ? 'none' : 'flex', flexWrap: 'wrap', gap: '8px 24px',
+            }}
           >
             <CustomSwitch
               checked={allLegend}
@@ -219,6 +223,6 @@ export default function Builder() {
           </div>
         </div>
       </div>
-    </React.Fragment>
+    </ScreenShotProvider>
   );
 }
