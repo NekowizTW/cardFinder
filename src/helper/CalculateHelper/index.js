@@ -10,7 +10,7 @@ import {
   mindRelative,
   recoverRelative,
 } from './GlobalFlag';
-import { calculateSenzaiStats, isStatLike } from './senzaiStats';
+import { calculateSenzaiStats, isStatLike, onlyInLegend } from './senzaiStats';
 import { bracketParts, logDebug } from './utils';
 import { parseSenzaiEffects } from '../senzaiEffects';
 
@@ -124,11 +124,7 @@ export default function CalculateHelper(team) {
       if (isStatLike(leftover)) errorSenzai.push(`${name}: ${info}`);
       const note = inBattleNote({ type, info }, { flags, active, effects });
       const listed = note ? [...effects, note] : effects;
-      // L 潛能 hold only in 傳奇型態, which senzaiStats decides per slot.
-      const legendOnly = isLegend
-        ? listed.map((effect) => ({ ...effect, when: [...effect.when, { legend: true }] }))
-        : listed;
-      return { name, effects: legendOnly };
+      return { name, effects: isLegend ? listed.map(onlyInLegend) : listed };
     });
 
     return {
