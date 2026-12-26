@@ -26,6 +26,9 @@ export const SetLeaderEXData = createAsyncThunk(
   async ({ leaderEX }) => ({ leaderEX }),
 );
 
+// Payload { a, b }: the two slot indexes to swap, 5 being the helper.
+export const SwapTeamSlots = createAction('team/swapSlots');
+
 // Show the quest view (helper counted) instead of the in-game team screen.
 export const SetHelperMode = createAction('team/setHelperMode');
 

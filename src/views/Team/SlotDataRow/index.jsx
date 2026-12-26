@@ -9,7 +9,9 @@ import useGetCard from '../../../hooks/useGetCard';
 import useOnScreenShotMode from '../../../hooks/useOnScreenShotMode';
 import EXSlot from '../DisplayHelper/EXSlot';
 import SkillStringIcon from '../DisplayHelper/SkillStringIcon';
-import { SenzaiSummandFormat, slotCost, SlotDataFormat } from '../utils';
+import {
+  SenzaiSummandFormat, SLOT_LABELS, slotCost, SlotDataFormat,
+} from '../utils';
 
 const getCalculatedData = (card, senzaiSummand, slotData, exCards) => {
   const calcData = {};
@@ -58,7 +60,7 @@ CDColumnComponent.propTypes = {
 };
 
 export default function SlotDataRow({
-  slotData, onChange, senzaiSummand,
+  slotData, onChange, onSwap, senzaiSummand,
 }) {
   const {
     idx, id, exas = false, szSlot, mana, exs,
@@ -171,7 +173,20 @@ export default function SlotDataRow({
           >
             編輯
           </button>
-          <p style={{ paddingTop: isEnabled ? '0' : '2em' }}>
+          <select
+            aria-label={`swap-slot-${idx}`}
+            onChange={(e) => onSwap(idx, Number(e.target.value))}
+            value=""
+            style={{
+              display: isEnabled ? 'none' : 'block', margin: '4px auto 0', fontSize: '0.8em',
+            }}
+          >
+            <option disabled value="">交換位置…</option>
+            {SLOT_LABELS.map((label, i) => (i === idx ? null : (
+              <option key={label} value={i}>{`與${label}交換`}</option>
+            )))}
+          </select>
+          <p style={{ paddingTop: isEnabled ? '0' : '1em' }}>
             <b>
               {id !== -1 ? szSlot : '0'}
               潛
@@ -201,6 +216,7 @@ export default function SlotDataRow({
 SlotDataRow.propTypes = {
   slotData: SlotDataFormat.isRequired,
   onChange: PropTypes.func.isRequired,
+  onSwap: PropTypes.func.isRequired,
   senzaiSummand: SenzaiSummandFormat,
 };
 

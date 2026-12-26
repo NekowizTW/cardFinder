@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 /* eslint-disable-next-line import-x/extensions -- Node's test runner needs the extensions */
-import { decode, encode } from './utils.js';
+import { decode, encode, swapSlots } from './utils.js';
 
 const ids = (code) => decode(code).teamSlot.map(({ id }) => id);
 
@@ -30,4 +30,25 @@ test('codes without empty slots are unchanged', () => {
   const code = 'T13572M392E128E512T13258M194E202E287T802503M196E179E1177'
     + 'T15512M200E592E1432T803244M200E237E670';
   assert.equal(encode(decode(code)), code);
+});
+
+test('swapping two members moves every setting with the card', () => {
+  const team = decode('T13572M392XB0GE128T13258M194');
+  const { teamSlot } = swapSlots(team, 0, 1);
+  assert.equal(encode({ ...team, teamSlot }), 'T13258M194T13572M392XB0GE128');
+});
+
+test('a member moved to the helper slot loses EX-AS, 羈絆 and legend', () => {
+  const team = decode('T13572M392XB0GE128T13258');
+  const swapped = swapSlots(team, 0, 5);
+  assert.equal(encode({ ...team, ...swapped }), 'T0T13258H13572M392E128');
+});
+
+test('a helper moved into the team gets the member defaults', () => {
+  const team = decode('T13572T13258H802503M200S8E592');
+  const swapped = swapSlots(team, 5, 1);
+  assert.deepEqual(swapped.teamSlot[1], {
+    id: '802503', szSlot: 8, mana: 200, exs: ['592'], exas: false, bond: true, legend: false,
+  });
+  assert.equal(encode({ ...team, ...swapped }), 'T13572T802503M200S8E592H13258');
 });
