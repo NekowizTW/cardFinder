@@ -1,0 +1,31 @@
+$busy-color: #1f8dd6;
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: $busy-color;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #cfe5f5;
+  border-top-color: $busy-color;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.elapsed {
+  color: #999;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 3s; }
+}
