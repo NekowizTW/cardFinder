@@ -3,6 +3,11 @@
   border: none;
   border-radius: 10px;
   color: #333;
+  // The effect filter entry is a link: these copy the button defaults so it looks like the rest.
+  text-decoration: none;
+  line-height: 1.15;
+  padding: 1px 6px;
+  box-sizing: border-box;
   background-color: #f1f3f4;
   display: flex;
   gap: 1em;
