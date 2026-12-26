@@ -9,12 +9,14 @@ import ReverseLinks from './ReverseLinks';
 import Stats from './Stats';
 import './styles.scss';
 import { LoadingOverlay, SenzaiRow } from '../../components';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import useGetCard from '../../hooks/useGetCard';
 import { FETCH_STATUS, WIKI_URL } from '../../model/variables';
 
 export default function Card() {
   const { cardId } = useParams();
   const { card, status } = useGetCard(cardId);
+  useDocumentTitle(card?.name, '卡片資料');
 
   if (status !== FETCH_STATUS.SUCCESS) {
     return (
