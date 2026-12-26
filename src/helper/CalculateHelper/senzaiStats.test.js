@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 /* eslint-disable import-x/extensions -- Node's test runner needs the extensions */
-import { calculateSenzaiStats } from './senzaiStats.js';
+import { calculateSenzaiStats, onlyInLegend } from './senzaiStats.js';
 import { parseSenzaiEffects } from '../senzaiEffects.js';
 /* eslint-enable import-x/extensions */
 
@@ -167,4 +167,12 @@ test('a 傳奇型態 trigger with no stat is still listed as an in-battle effect
   assert.deepEqual(conditional.map(({ effect, reasons }) => [effect.text, reasons]), [
     ['使300以下的全屬性傷害失效4回合', ['戰鬥中效果', '傳奇型態時']],
   ]);
+});
+
+test('an L 潛能 that already starts with 傳奇型態時 is tagged 傳奇型態時 once', () => {
+  const info = '傳奇型態時可任意變身，並使能力變化（解答1題後可任意解除變身，解除變身後無法立刻變身）';
+  const lSenzai = { name: '變身', effects: parseSenzaiEffects(info).effects.map(onlyInLegend) };
+  const slots = team({ ...member('火'), senzais: [lSenzai] });
+  const { conditional } = calculateSenzaiStats(slots);
+  assert.deepEqual(conditional.map(({ reasons }) => reasons), [['戰鬥中效果', '傳奇型態時']]);
 });

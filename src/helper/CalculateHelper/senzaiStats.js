@@ -55,6 +55,12 @@ const STAT_LIKE = new RegExp([
 /** A description that should produce stat effects; used to report what the parser misses. */
 export const isStatLike = (text) => STAT_LIKE.test(text);
 
+// L 潛能 hold only in 傳奇型態. Many already say 傳奇型態時 in their text, and their effects
+// carry that condition already.
+export const onlyInLegend = (effect) => (effect.when.some((cond) => cond.legend)
+  ? effect
+  : { ...effect, when: [...effect.when, { legend: true }] });
+
 const emptyStats = () => ({
   hp: 0,
   atk: 0,
