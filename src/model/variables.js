@@ -4,7 +4,7 @@ export const CDN_URL = 'https://gcore.jsdelivr.net/gh/nekowiztw/wikidata-sync@gh
 
 export const WIKI_URL = 'https://nekowiz.fandom.com/zh/wiki';
 
-export const SKILL_PARSER_URL = 'https://skill-parser-dev.s890081tonyhsu-game.workers.dev';
+export const SKILL_PARSER_URL = 'https://nekowiztw.github.io/cardFinder-kit/#/effects';
 
 export const JSON_NAMES = {
   卡片資料: 'cardData.json',
