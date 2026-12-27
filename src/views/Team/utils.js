@@ -68,6 +68,11 @@ export function slotStats(card, senzaiSummand, slotData, exCards) {
   };
 }
 
+// A card has a 傳奇型態 when it is an L or LtoL card, carries L 潛能, or has a condition for
+// entering it.
+export const canEnterLegend = (card) => ['L', 'LtoL'].includes(card.rank)
+  || card.senzaiLArr?.length > 0 || !!card.EXASData?.condition;
+
 export const EMPTY_SUMMAND = {
   hp: 0, atk: 0, cost: 0, cdf: 0, cds: 0, damage: 1, swap: false,
 };

@@ -5,11 +5,13 @@ import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import LeaderEXRow from './LeaderEXRow';
-import SlotDataRow from './SlotDataRow';
 import './style.scss';
+import useMarkHistoryStep from './teamHistory';
+import TeamPanel from './TeamPanel';
 import TeamShow from './TeamShow';
-import { EMPTY_SUMMAND, encode, slotCost } from './utils';
+import {
+  canEnterLegend, EMPTY_SUMMAND, encode, slotCost,
+} from './utils';
 import {
   ClearTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, SwapTeamSlots,
   UpdateCalculation,
@@ -30,8 +32,11 @@ const VIEWS = [
 // reading and sharing it. They share the team state and the calculation below.
 export default function Builder({ view, onViewChange }) {
   const [dismiss, setDismiss] = React.useState(false);
+  const [focus, setFocus] = React.useState({ tab: 'detail', slot: 0, crystal: null });
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const markHistoryStep = useMarkHistoryStep();
+  const panelRef = React.useRef(null);
   const {
     leaderEX, teamSlot, helperSlot, withHelper, isCalculated, calculated,
     calculatedWithHelper, errorSenzai,
@@ -59,19 +64,46 @@ export default function Builder({ view, onViewChange }) {
     navigate('/team');
   };
 
+  // Every edit applies at once. One that finishes in one action is a history step, so Back
+  // undoes it; typing a 瑪娜 value passes step: false after its first key.
   const handleChangeLeaderEX = (newValue) => {
     setDismiss(false);
+    markHistoryStep();
     dispatch(SetLeaderEXData({ leaderEX: newValue }));
   };
 
-  const handleChangeSlotData = (newValue) => {
+  const handleChangeSlotData = (newValue, { step } = { step: true }) => {
     setDismiss(false);
+    if (step) markHistoryStep();
     dispatch(SetTeamSlotData({ index: newValue.idx, slotData: newValue }));
   };
 
   const handleSwapSlots = (a, b) => {
     setDismiss(false);
+    markHistoryStep();
     dispatch(SwapTeamSlots({ a, b }));
+  };
+
+  const handleLegendMode = (checked) => {
+    markHistoryStep();
+    dispatch(SetLegendMode({ legend: checked }));
+  };
+
+  // Choosing another slot starts the 結晶 tab over at adding one, so a stale index never leaks
+  // into a slot with fewer 結晶.
+  const handleFocus = (next) => {
+    setFocus((prev) => {
+      const merged = { ...prev, ...next };
+      if (next.slot !== undefined && next.slot !== prev.slot && next.crystal === undefined) {
+        merged.crystal = null;
+      }
+      return merged;
+    });
+    // Opening a tab pins the panel, with its mini team row, to the top of the screen, as the
+    // game keeps its team row and picker on one screen.
+    if (next.tab !== undefined && Math.abs(panelRef.current.getBoundingClientRect().top) > 2) {
+      panelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   React.useEffect(() => {
@@ -82,6 +114,10 @@ export default function Builder({ view, onViewChange }) {
 
   const members = teamSlot.filter(({ id }) => id !== '-1');
   const allLegend = members.length > 0 && members.every(({ legend }) => legend);
+  const anyCanLegend = members.some(({ id }) => {
+    const card = sourceCards.find((source) => source.id === id);
+    return card && canEnterLegend(card);
+  });
 
   // The in-game team screen shows stats before a helper is picked; the helper's own row only
   // makes sense with the helper counted.
@@ -94,6 +130,26 @@ export default function Builder({ view, onViewChange }) {
   }, 0);
 
   const allSlots = [...teamSlot, helperSlot].map((slot, idx) => ({ ...slot, idx }));
+
+  // The panel follows its card, not its slot: after a swap, or Back undoing one, it keeps
+  // showing the card that moved. A card that appears twice, or was replaced, keeps the slot.
+  const idsKey = allSlots.map(({ id }) => id).join(',');
+  const prevIdsRef = React.useRef(idsKey.split(','));
+  React.useEffect(() => {
+    const prevIds = prevIdsRef.current;
+    const nextIds = idsKey.split(',');
+    prevIdsRef.current = nextIds;
+    setFocus((prev) => {
+      const was = prevIds[prev.slot];
+      if (was === '-1' || nextIds[prev.slot] === was) return prev;
+      const once = (ids) => ids.filter((id) => id === was).length === 1;
+      const at = nextIds.indexOf(was);
+      return at >= 0 && once(prevIds) && once(nextIds) ? { ...prev, slot: at } : prev;
+    });
+  }, [idsKey]);
+  const slots = allSlots.map((slotData) => ({
+    slotData, summand: summandOf(slotData.idx) ?? EMPTY_SUMMAND,
+  }));
 
   const helperSwitch = (
     <CustomSwitch
@@ -140,23 +196,23 @@ export default function Builder({ view, onViewChange }) {
         <TeamShow
           helperSwitch={helperSwitch}
           leaderEX={leaderEX}
+          slots={slots}
           teamCode={teamCode}
           teamUrl={teamFullUrl}
           totalCost={totalCost}
-          slots={allSlots.map((slotData) => ({
-            slotData, summand: summandOf(slotData.idx) ?? EMPTY_SUMMAND,
-          }))}
         />
       ) : (
         <div>
           <div className="pure-form teamSwitches">
             <CustomSwitch
               checked={allLegend}
+              disabled={!anyCanLegend}
               label="全部隊員傳奇型態（計入L潛能）"
-              onChange={(checked) => dispatch(SetLegendMode({ legend: checked }))}
+              onChange={handleLegendMode}
             />
             <button
               className="button-error pure-button"
+              disabled={!teamCode}
               onClick={handleClear}
               title="瀏覽器的上一頁可以找回清除前的隊伍"
               type="button"
@@ -165,20 +221,17 @@ export default function Builder({ view, onViewChange }) {
               清除隊伍
             </button>
           </div>
-          {helperSwitch}
           <p>{`隊伍總 COST：${totalCost}（隊長與 4 名隊員，不含援助者）`}</p>
-          {allSlots.map((slotData) => (
-            <SlotDataRow
-              key={`team-${slotData.idx}`}
-              onChange={handleChangeSlotData}
+          <div ref={panelRef}>
+            <TeamPanel
+              focus={focus}
+              leaderEX={leaderEX}
+              onChangeLeaderEX={handleChangeLeaderEX}
+              onChangeSlot={handleChangeSlotData}
+              onFocus={handleFocus}
               onSwap={handleSwapSlots}
-              senzaiSummand={summandOf(slotData.idx)}
-              slotData={slotData}
+              slots={slots}
             />
-          ))}
-          <h4>大結晶</h4>
-          <div className="cardItem teamItem pure-g">
-            <LeaderEXRow leaderEX={leaderEX} onChange={handleChangeLeaderEX} />
           </div>
         </div>
       )}

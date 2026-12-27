@@ -1,0 +1,732 @@
+.teamPanel {
+  margin: 8px 0 16px;
+  border: 1px solid #d6dde4;
+  border-radius: 6px;
+  background: #fafbfc;
+}
+
+.teamPanelTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 8px 0;
+  border-bottom: 1px solid #d6dde4;
+
+  button {
+    margin-bottom: -1px;
+    padding: 4px 14px;
+    border: 1px solid transparent;
+    border-radius: 6px 6px 0 0;
+    background: none;
+    color: #567;
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+      border-color: #d6dde4;
+      border-bottom-color: #fafbfc;
+      background: #fafbfc;
+      color: #234;
+      font-weight: 700;
+    }
+
+    &:hover, &:focus-visible {
+      color: #3b82c4;
+    }
+  }
+}
+
+.teamPanelTarget {
+  margin-left: auto;
+  padding-bottom: 6px;
+  color: #567;
+  font-size: 12px;
+}
+
+.teamPanelBody {
+  padding: 8px 12px 12px;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pickerToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+
+  input {
+    margin: 0;
+  }
+}
+
+.pickerTarget, .pickerEmpty {
+  margin: 0;
+  color: #567;
+  font-size: 13px;
+}
+
+.pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pickerTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+  padding: 4px 2px;
+  border: 1px solid #e1e6eb;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  img {
+    border-radius: 4px;
+  }
+
+  &:hover, &:focus-visible {
+    border-color: #3b82c4;
+  }
+
+  &[aria-pressed="true"] {
+    border-color: #3b82c4;
+    background: #eef5fc;
+  }
+}
+
+.pickerNo {
+  color: #678;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.pickerName {
+  width: 100%;
+  overflow: hidden;
+  color: #345;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teamPanelHead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-radius: 6px 6px 0 0;
+  background: #fafbfc;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .06);
+
+  // Below 48em the site's menu button sits fixed in the top-left corner, 44px tall. The head
+  // sticks just under it, so the mini row keeps its full width; once stuck, a band of page
+  // colour hides what scrolls past above it.
+  @media screen and (max-width: 47.99em) {
+    top: 44px;
+
+    &.is-stuck {
+      box-shadow: 0 -44px 0 0 #fafafa, 0 2px 4px rgba(0, 0, 0, .06);
+    }
+  }
+}
+
+.miniStrip {
+  padding: 6px 8px 4px;
+  border-bottom: 1px solid #d6dde4;
+  border-radius: 6px 6px 0 0;
+  background: #eef2f6;
+
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  button {
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+.miniSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 2px;
+  border: 1px solid #d6dde4;
+  border-radius: 4px;
+  background: #fff;
+
+  &:last-child {
+    border-style: dashed;
+  }
+
+  &.is-target {
+    border-color: #3b82c4;
+    box-shadow: 0 0 0 1px #3b82c4;
+  }
+}
+
+.miniPortrait {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 42px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: #eef2f6;
+  color: #89a;
+
+  img {
+    border-radius: 3px;
+  }
+}
+
+.miniCrystals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+
+.miniCrystal {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid #c7d0d9;
+  border-radius: 3px;
+  background: #f2f5f8;
+  overflow: hidden;
+
+  &.is-empty {
+    border-style: dashed;
+    color: #89a;
+  }
+
+  &[aria-pressed="true"] {
+    border-color: #3b82c4;
+    box-shadow: 0 0 0 1px #3b82c4;
+  }
+}
+
+.miniStats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 3px;
+  align-self: stretch;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.3;
+
+  dt {
+    color: #789;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+  }
+}
+
+.miniStrip .miniLeaderEX {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 2px 6px;
+  overflow: hidden;
+  border: 1px solid #d6dde4;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[aria-pressed="true"] {
+    border-color: #3b82c4;
+    box-shadow: 0 0 0 1px #3b82c4;
+  }
+}
+
+.pickerPager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+  color: #456;
+  font-size: 13px;
+
+  button {
+    display: flex;
+    padding: 3px;
+    border: 1px solid #c7d0d9;
+    border-radius: 4px;
+    background: #fff;
+    color: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+  }
+}
+
+.pickerProps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pickerPropsLabel {
+  width: 1.5em;
+  color: #567;
+  font-size: 12px;
+}
+
+.propChip {
+  --prop-color: #678;
+  min-width: 2.2em;
+  padding: 1px 8px;
+  border: 1px solid var(--prop-color);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--prop-color);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    background: var(--prop-color);
+    color: #fff;
+  }
+
+  &.prop-火 { --prop-color: #c8473d; }
+  &.prop-水 { --prop-color: #2f6fb0; }
+  &.prop-雷 { --prop-color: #b8860b; }
+  &.prop-光 { --prop-color: #a48a1c; }
+  &.prop-闇 { --prop-color: #6b4fa0; }
+  &.prop-single { --prop-color: #56606a; }
+}
+
+.equippedCrystals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #c7d0d9;
+    border-radius: 4px;
+    background: #fff;
+
+    &.is-target {
+      border-color: #3b82c4;
+      box-shadow: 0 0 0 1px #3b82c4;
+    }
+  }
+
+  button {
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+.equippedCrystals .equippedMain {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: 12px;
+
+  small {
+    color: #789;
+  }
+}
+
+.equippedCrystals .equippedRemove {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border-left: 1px solid #e1e6eb;
+  color: #b5473a;
+
+  &:hover, &:focus-visible {
+    background: #fbeaea;
+  }
+}
+
+.swapRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #d6dde4;
+  font-size: 13px;
+
+  span {
+    margin-right: 4px;
+    color: #567;
+  }
+
+  button {
+    padding: 2px 10px;
+    border: 1px solid #c7d0d9;
+    border-radius: 4px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover, &:focus-visible {
+      border-color: #3b82c4;
+      color: #3b82c4;
+    }
+  }
+}
+
+.pickerEmpty .pure-button {
+  margin-left: 8px;
+}
+
+.slotControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
+.slotChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  border: 1px solid #c9d6e3;
+  border-radius: 9px;
+  background: #eef3f8;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+
+  &.manaChip {
+    border-color: #b9dcc0;
+    background: #ecf7ee;
+    color: #24653a;
+  }
+
+  &.toggleChip {
+    border-style: dashed;
+    background: transparent;
+    color: #89a;
+
+    &[aria-pressed="true"] {
+      border-style: solid;
+      border-color: #d9b26a;
+      background: #fff4e0;
+      color: #7a4b00;
+    }
+  }
+}
+
+.chipMenu {
+  position: relative;
+}
+
+.chipMenuPanel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  z-index: 20;
+  padding: 6px;
+  border: 1px solid #c7d0d9;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+  transform: translateX(calc(-50% + var(--shift, 0px)));
+
+  input {
+    width: 100%;
+    margin-top: 6px;
+    box-sizing: border-box;
+  }
+}
+
+.chipMenuOptions {
+  display: flex;
+  gap: 4px;
+
+  button {
+    min-width: 30px;
+    padding: 2px 6px;
+    border: 1px solid #c7d0d9;
+    border-radius: 4px;
+    background: #f7f9fb;
+
+    &[aria-pressed="true"] {
+      border-color: #3b82c4;
+      background: #3b82c4;
+      color: #fff;
+    }
+  }
+
+  &.szOptions {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+  }
+}
+
+.manaPanel {
+  width: 9.5rem;
+}
+
+.slotDetail {
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 8px;
+
+    h4 {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+    }
+
+  }
+
+  ul, ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  h5 {
+    margin: 12px 0 4px;
+    font-size: 1em;
+  }
+}
+
+.slotDetailNav {
+  display: flex;
+  padding: 2px;
+  border: 1px solid #c7d0d9;
+  border-radius: 4px;
+  background: #fff;
+  color: #456;
+  cursor: pointer;
+
+  &:hover, &:focus-visible {
+    border-color: #3b82c4;
+  }
+}
+
+.slotDetailSkills {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.skillRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid #e1e6eb;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover, &:focus-visible {
+    border-color: #3b82c4;
+  }
+
+  &:not(.is-open) .skillInfo {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+.skillKind {
+  flex: none;
+  min-width: 3.2em;
+  margin-top: 1px;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+
+  &.as { background: #b5473a; }
+  &.ss { background: #2f6fb0; }
+  &.exas { background: #8a4fb5; }
+  &.condition { background: #7d8790; }
+}
+
+.skillBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.skillHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+
+  span {
+    flex: none;
+    color: #567;
+    font-size: 12px;
+  }
+}
+
+.skillInfo {
+  color: #456;
+}
+
+.slotDetailList {
+  ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 6px 16px;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+
+    img {
+      flex: none;
+      margin-top: 2px;
+      border-radius: 4px;
+    }
+
+    small {
+      color: #89a;
+    }
+  }
+
+  .is-locked {
+    opacity: .45;
+  }
+}
+
+// On touch, the 結晶 area of a mini card is one button tall enough for a finger, and the chips
+// in 詳情 grow to finger size; with a mouse nothing changes.
+.miniStrip .miniCrystals.is-touch {
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 1px solid #c7d0d9;
+  border-radius: 4px;
+  background: #f2f5f8;
+  color: #89a;
+
+  &[aria-pressed="true"] {
+    border-color: #3b82c4;
+    box-shadow: 0 0 0 1px #3b82c4;
+  }
+}
+
+@media (pointer: coarse) {
+  .slotChip {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .chipMenuOptions button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+.leaderEXCurrent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #e1e6eb;
+  border-radius: 4px;
+  background: #fff;
+  color: #456;
+  font-size: 12px;
+
+  img {
+    flex: none;
+    border-radius: 4px;
+  }
+
+  > span {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.4;
+  }
+
+  b {
+    color: #234;
+    font-size: 13px;
+  }
+}
+
+.slotChip:disabled, .swapRow button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
