@@ -33,7 +33,51 @@ export function slotCost(card, { bond = true, exs = [] } = {}, senzaiCost = 0, e
   return (bond ? Math.ceil(base * 0.8) : base) + crystals + senzaiCost;
 }
 
-const clamp = (value, { min, max }) => Math.min(Math.max(value, min), max);
+// A 結晶 whose attachCost the wiki data lacks makes the slot's COST a lower bound, not a value.
+export function crystalCostUnknown({ exs = [] }, exCards = []) {
+  return exs.some((exId) => {
+    const exCard = exCards.find(({ id }) => id === exId);
+    return !exCard || Number.isNaN(Number.parseInt(exCard.attachCost, 10));
+  });
+}
+
+// The numbers one slot shows: base stats plus mana, then its 潛能 summand, and the CD of each SS.
+export function slotStats(card, senzaiSummand, slotData, exCards) {
+  const mana = card.id ? slotData.mana : 0;
+
+  // HP‧攻擊力反轉 swaps the base values (mana included); the 潛能 bonuses stay where they are.
+  const baseHp = Number.parseInt(card.max_hp, 10) + mana;
+  const baseAtk = Number.parseInt(card.max_atk, 10) + mana;
+  const [hp, atk] = senzaiSummand.swap ? [baseAtk, baseHp] : [baseHp, baseAtk];
+  const cdf = [];
+  const cds = [];
+  [card.ssData, card.ss2Data].forEach((ss, i) => {
+    if (!ss?.turn) return;
+    const own = senzaiSummand.skillCd?.[i] ?? { cdf: 0, cds: 0 };
+    cdf.push(Math.max(0, ss.cdf + senzaiSummand.cdf + own.cdf));
+    cds.push(Math.max(0, ss.cds + senzaiSummand.cds + own.cds));
+  });
+
+  return {
+    hp: Math.max(hp + senzaiSummand.hp, card.id ? 1 : 0),
+    atk: Math.max(atk + senzaiSummand.atk, 0),
+    damage: senzaiSummand.damage ?? 1,
+    cost: slotCost(card, slotData, senzaiSummand.cost, exCards),
+    cdf,
+    cds,
+  };
+}
+
+// A card has a 傳奇型態 when it is an L or LtoL card, carries L 潛能, or has a condition for
+// entering it.
+export const canEnterLegend = (card) => ['L', 'LtoL'].includes(card.rank)
+  || card.senzaiLArr?.length > 0 || !!card.EXASData?.condition;
+
+export const EMPTY_SUMMAND = {
+  hp: 0, atk: 0, cost: 0, cdf: 0, cds: 0, damage: 1, swap: false,
+};
+
+export const clamp = (value, { min, max }) => Math.min(Math.max(value, min), max);
 
 export const SLOT_LABELS = ['隊長', '隊員2', '隊員3', '隊員4', '隊員5', '援助者'];
 

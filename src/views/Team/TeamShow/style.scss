@@ -1,0 +1,247 @@
+.showShare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  margin: 8px 0;
+
+  input {
+    flex: 1 1 16em;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .pure-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.showCapture {
+  margin: 8px 0 16px;
+
+  &.is-capturing {
+    box-sizing: border-box;
+    width: 800px;
+    padding: 12px;
+    background: #fafafa;
+  }
+}
+
+// On a phone the table keeps its columns and scrolls sideways; the picture is always 800px wide.
+.showTableScroll {
+  overflow-x: auto;
+}
+
+.showTable {
+  display: grid;
+  grid-template-columns: 3.2em repeat(6, minmax(84px, 1fr));
+  min-width: 560px;
+  border-top: 1px solid #d6dde4;
+  background: #fff;
+  font-size: 13px;
+}
+
+.showRow {
+  display: contents;
+}
+
+.showLabel, .showHead, .showCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  gap: 2px 4px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-bottom: 1px solid #e6eaee;
+}
+
+.showLabel {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  white-space: nowrap;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #f4f6f8;
+  color: #567;
+  font-size: 12px;
+}
+
+.showHead {
+  justify-content: center;
+  background: #f4f6f8;
+  color: #456;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.showCell {
+  justify-content: flex-end;
+  font-weight: 700;
+
+  &.is-helper {
+    background: #fafbfc;
+  }
+}
+
+// A dashed line between members, so a row of 結晶 never reads as one shared across cards.
+.showHead + .showHead, .showCell + .showCell {
+  border-left: 1px dashed #d6dde4;
+}
+
+.showHead.is-helper, .showCell.is-helper {
+  border-left: 1px dashed #b5c0cb;
+}
+
+.row-portrait .showCell {
+  flex-direction: column;
+  justify-content: center;
+  font-weight: 400;
+
+  img {
+    border-radius: 6px;
+  }
+
+  small {
+    color: #678;
+    font-size: 11px;
+  }
+}
+
+.row-tuning .showCell, .row-state .showCell {
+  justify-content: center;
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.showCell small {
+  color: #a55;
+  font-size: 10px;
+}
+
+.showTag {
+  padding: 0 6px;
+  border: 1px solid #d9b26a;
+  border-radius: 9px;
+  background: #fff4e0;
+  color: #7a4b00;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+[class*="row-crystal"] .showCell {
+  justify-content: flex-start;
+  font-weight: 400;
+}
+
+.showCrystal {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.25;
+
+  img {
+    flex: none;
+    border-radius: 4px;
+  }
+
+  span {
+    overflow-wrap: anywhere;
+  }
+}
+
+.showLeaderEX {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 13px;
+
+  img {
+    flex: none;
+    border-radius: 4px;
+  }
+
+  > span {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.4;
+
+    span {
+      color: #456;
+      font-size: 12px;
+    }
+  }
+}
+
+.showTotal {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.showOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 8px 0;
+}
+
+.showTitle {
+  max-width: 100%;
+  overflow: hidden;
+  color: #567;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showName {
+  max-width: 100%;
+  overflow: hidden;
+  color: #234;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showEmph {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #fde8e6;
+  color: #b13a2e;
+  font-weight: 700;
+}
+
+.row-cd .showCell {
+  justify-content: center;
+}
+
+.showTotal small {
+  display: block;
+  color: #789;
+  font-size: 11px;
+}
+
+.showLabel small {
+  color: #89a;
+  font-size: 10px;
+}
+
+// The damage multiplier sits under the 攻擊 value, so the values stay aligned on the right.
+.row-atk .showCell {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+
+  small {
+    line-height: 1.1;
+  }
+}

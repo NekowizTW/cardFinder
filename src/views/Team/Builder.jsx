@@ -1,38 +1,47 @@
 import React from 'react';
 
-import { toPng } from 'html-to-image';
-import { Copy, Eraser, ScreenShare } from 'lucide-react';
-import { flushSync } from 'react-dom';
+import { Eraser } from 'lucide-react';
+import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import LeaderEXRow from './LeaderEXRow';
-import SlotDataRow from './SlotDataRow';
-import { encode, slotCost } from './utils';
+import './style.scss';
+import useMarkHistoryStep from './teamHistory';
+import TeamPanel from './TeamPanel';
+import TeamShow from './TeamShow';
+import {
+  canEnterLegend, EMPTY_SUMMAND, encode, slotCost,
+} from './utils';
 import {
   ClearTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, SwapTeamSlots,
   UpdateCalculation,
 } from '../../actions/teamActions';
 import { CustomSwitch } from '../../components';
-import { ScreenShotProvider } from '../../hooks/useOnScreenShotMode';
 
 const getPagePrefix = () => {
   const lstSlash = window.location.href.lastIndexOf('team') + 4;
   return window.location.href.substring(0, lstSlash);
 };
 
-export default function Builder() {
+const VIEWS = [
+  { key: 'edit', label: '編輯' },
+  { key: 'show', label: '顯示' },
+];
+
+// Building a team and showing it are two jobs: 編輯 is laid out for changing the team, 顯示 for
+// reading and sharing it. They share the team state and the calculation below.
+export default function Builder({ view, onViewChange }) {
   const [dismiss, setDismiss] = React.useState(false);
+  const [focus, setFocus] = React.useState({ tab: 'detail', slot: 0, crystal: null });
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const captureRef = React.useRef(null);
+  const markHistoryStep = useMarkHistoryStep();
+  const panelRef = React.useRef(null);
   const {
     leaderEX, teamSlot, helperSlot, withHelper, isCalculated, calculated,
     calculatedWithHelper, errorSenzai,
   } = useSelector((state) => state.team);
   const { sourceCards, sourceEXCards } = useSelector((state) => state.cards);
-  const [copyStatus, setCopyStatus] = React.useState(false);
-  const [isEnabled, setIsEnabled] = React.useState(false);
 
   const teamCode = React.useMemo(
     () => encode({ leaderEX, teamSlot, helperSlot }),
@@ -48,23 +57,6 @@ export default function Builder() {
     `&entry.1921144916=${encodeURIComponent(teamFullUrl)}`,
   ].join('');
 
-  // The rows must hide their edit controls before the capture starts, so render first.
-  const handleScreenShot = () => {
-    flushSync(() => setIsEnabled(true));
-    toPng(captureRef.current, { cacheBust: true })
-      .then((dataUrl) => {
-        const link = document.createElement('a');
-        link.download = `Team${teamCode}.png`;
-        link.href = dataUrl;
-        link.click();
-      })
-      .catch((err) => {
-        // eslint-disable-next-line no-console
-        console.log(err);
-      })
-      .finally(() => setIsEnabled(false));
-  };
-
   // A new history entry rather than a replace, so the browser's back button restores the team.
   // The store empties first; the route is then already in step and is not rewritten back.
   const handleClear = () => {
@@ -72,25 +64,46 @@ export default function Builder() {
     navigate('/team');
   };
 
-  const handleCopyUrl = () => {
-    navigator.clipboard.writeText(teamFullUrl);
-    setCopyStatus(true);
-    setTimeout(() => setCopyStatus(false), 500);
-  };
-
+  // Every edit applies at once. One that finishes in one action is a history step, so Back
+  // undoes it; typing a 瑪娜 value passes step: false after its first key.
   const handleChangeLeaderEX = (newValue) => {
     setDismiss(false);
+    markHistoryStep();
     dispatch(SetLeaderEXData({ leaderEX: newValue }));
   };
 
-  const handleChangeSlotData = (newValue) => {
+  const handleChangeSlotData = (newValue, { step } = { step: true }) => {
     setDismiss(false);
+    if (step) markHistoryStep();
     dispatch(SetTeamSlotData({ index: newValue.idx, slotData: newValue }));
   };
 
   const handleSwapSlots = (a, b) => {
     setDismiss(false);
+    markHistoryStep();
     dispatch(SwapTeamSlots({ a, b }));
+  };
+
+  const handleLegendMode = (checked) => {
+    markHistoryStep();
+    dispatch(SetLegendMode({ legend: checked }));
+  };
+
+  // Choosing another slot starts the 結晶 tab over at adding one, so a stale index never leaks
+  // into a slot with fewer 結晶.
+  const handleFocus = (next) => {
+    setFocus((prev) => {
+      const merged = { ...prev, ...next };
+      if (next.slot !== undefined && next.slot !== prev.slot && next.crystal === undefined) {
+        merged.crystal = null;
+      }
+      return merged;
+    });
+    // Opening a tab pins the panel, with its mini team row, to the top of the screen, as the
+    // game keeps its team row and picker on one screen.
+    if (next.tab !== undefined && Math.abs(panelRef.current.getBoundingClientRect().top) > 2) {
+      panelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   React.useEffect(() => {
@@ -101,6 +114,10 @@ export default function Builder() {
 
   const members = teamSlot.filter(({ id }) => id !== '-1');
   const allLegend = members.length > 0 && members.every(({ legend }) => legend);
+  const anyCanLegend = members.some(({ id }) => {
+    const card = sourceCards.find((source) => source.id === id);
+    return card && canEnterLegend(card);
+  });
 
   // The in-game team screen shows stats before a helper is picked; the helper's own row only
   // makes sense with the helper counted.
@@ -114,48 +131,48 @@ export default function Builder() {
 
   const allSlots = [...teamSlot, helperSlot].map((slot, idx) => ({ ...slot, idx }));
 
+  // The panel follows its card, not its slot: after a swap, or Back undoing one, it keeps
+  // showing the card that moved. A card that appears twice, or was replaced, keeps the slot.
+  const idsKey = allSlots.map(({ id }) => id).join(',');
+  const prevIdsRef = React.useRef(idsKey.split(','));
+  React.useEffect(() => {
+    const prevIds = prevIdsRef.current;
+    const nextIds = idsKey.split(',');
+    prevIdsRef.current = nextIds;
+    setFocus((prev) => {
+      const was = prevIds[prev.slot];
+      if (was === '-1' || nextIds[prev.slot] === was) return prev;
+      const once = (ids) => ids.filter((id) => id === was).length === 1;
+      const at = nextIds.indexOf(was);
+      return at >= 0 && once(prevIds) && once(nextIds) ? { ...prev, slot: at } : prev;
+    });
+  }, [idsKey]);
+  const slots = allSlots.map((slotData) => ({
+    slotData, summand: summandOf(slotData.idx) ?? EMPTY_SUMMAND,
+  }));
+
+  const helperSwitch = (
+    <CustomSwitch
+      checked={withHelper}
+      label="計入援助者潛能（進入任務後）"
+      onChange={(checked) => dispatch(SetHelperMode(checked))}
+    />
+  );
+
   return (
-    <ScreenShotProvider value={isEnabled}>
-      <div className="pure-form">
-        <h4>分享組隊成果</h4>
-        <input
-          readOnly
-          style={{ width: '100%' }}
-          type="text"
-          value={teamFullUrl}
-        />
-        <div className="button-group">
+    <React.Fragment>
+      <div className="teamViews" role="tablist">
+        {VIEWS.map(({ key, label }) => (
           <button
-            className={`pure-button ${copyStatus ? 'button-success' : ''}`}
-            disabled={copyStatus}
-            onClick={handleCopyUrl}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            key={key}
+            aria-selected={view === key}
+            onClick={() => onViewChange(key)}
+            role="tab"
             type="button"
           >
-            <Copy size={16} />
-            {copyStatus ? '已複製' : '複製網址'}
+            {label}
           </button>
-          <button
-            className="pure-button"
-            disabled={isEnabled}
-            onClick={handleScreenShot}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
-            type="button"
-          >
-            <ScreenShare size={16} />
-            {isEnabled ? '生成中' : '下載截圖'}
-          </button>
-          <button
-            className="button-error pure-button"
-            onClick={handleClear}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
-            title="瀏覽器的上一頁可以找回清除前的隊伍"
-            type="button"
-          >
-            <Eraser size={16} />
-            清除隊伍
-          </button>
-        </div>
+        ))}
       </div>
       {errorSenzai.length !== 0 && !dismiss && (
       <div className="alert">
@@ -175,54 +192,54 @@ export default function Builder() {
         </ol>
       </div>
       )}
-      <div
-        ref={captureRef}
-        style={{
-          backgroundColor: isEnabled ? '#fafafa' : 'inherit',
-          width: isEnabled ? '800px' : 'auto',
-        }}
-      >
+      {view === 'show' ? (
+        <TeamShow
+          helperSwitch={helperSwitch}
+          leaderEX={leaderEX}
+          slots={slots}
+          teamCode={teamCode}
+          teamUrl={teamFullUrl}
+          totalCost={totalCost}
+        />
+      ) : (
         <div>
-          <h4>隊伍內容</h4>
-          <div
-            className="pure-form"
-            style={{
-              display: isEnabled ? 'none' : 'flex', flexWrap: 'wrap', gap: '8px 24px',
-            }}
-          >
+          <div className="pure-form teamSwitches">
             <CustomSwitch
               checked={allLegend}
+              disabled={!anyCanLegend}
               label="全部隊員傳奇型態（計入L潛能）"
-              onChange={(checked) => dispatch(SetLegendMode({ legend: checked }))}
+              onChange={handleLegendMode}
             />
-            <CustomSwitch
-              checked={withHelper}
-              label="計入援助者潛能（進入任務後）"
-              onChange={(checked) => dispatch(SetHelperMode(checked))}
-            />
+            <button
+              className="button-error pure-button"
+              disabled={!teamCode}
+              onClick={handleClear}
+              title="瀏覽器的上一頁可以找回清除前的隊伍"
+              type="button"
+            >
+              <Eraser aria-hidden size={16} />
+              清除隊伍
+            </button>
           </div>
           <p>{`隊伍總 COST：${totalCost}（隊長與 4 名隊員，不含援助者）`}</p>
-          <div className="">
-            {allSlots
-              .map((slot, idx) => ({ ...slot, idx }))
-              .map((slotData) => (
-                <SlotDataRow
-                  key={`team-${slotData.idx}`}
-                  onChange={handleChangeSlotData}
-                  onSwap={handleSwapSlots}
-                  senzaiSummand={summandOf(slotData.idx)}
-                  slotData={slotData}
-                />
-              ))}
+          <div ref={panelRef}>
+            <TeamPanel
+              focus={focus}
+              leaderEX={leaderEX}
+              onChangeLeaderEX={handleChangeLeaderEX}
+              onChangeSlot={handleChangeSlotData}
+              onFocus={handleFocus}
+              onSwap={handleSwapSlots}
+              slots={slots}
+            />
           </div>
         </div>
-        <div>
-          <h4>大結晶</h4>
-          <div className="cardItem teamItem pure-g">
-            <LeaderEXRow leaderEX={leaderEX} onChange={handleChangeLeaderEX} />
-          </div>
-        </div>
-      </div>
-    </ScreenShotProvider>
+      )}
+    </React.Fragment>
   );
 }
+
+Builder.propTypes = {
+  view: PropTypes.oneOf(VIEWS.map(({ key }) => key)).isRequired,
+  onViewChange: PropTypes.func.isRequired,
+};
