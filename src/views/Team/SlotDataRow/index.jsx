@@ -10,39 +10,8 @@ import useOnScreenShotMode from '../../../hooks/useOnScreenShotMode';
 import EXSlot from '../DisplayHelper/EXSlot';
 import SkillStringIcon from '../DisplayHelper/SkillStringIcon';
 import {
-  SenzaiSummandFormat, SLOT_LABELS, slotCost, SlotDataFormat,
+  EMPTY_SUMMAND, SenzaiSummandFormat, SLOT_LABELS, SlotDataFormat, slotStats,
 } from '../utils';
-
-const getCalculatedData = (card, senzaiSummand, slotData, exCards) => {
-  const calcData = {};
-  const mana = card.id ? slotData.mana : 0;
-
-  // HP‧攻擊力反轉 swaps the base values (mana included); the 潛能 bonuses stay where they are.
-  const baseHp = Number.parseInt(card.max_hp, 10) + mana;
-  const baseAtk = Number.parseInt(card.max_atk, 10) + mana;
-  const [hp, atk] = senzaiSummand.swap ? [baseAtk, baseHp] : [baseHp, baseAtk];
-  const minimum = card.id ? 1 : 0;
-  calcData.hp = Math.max(hp + senzaiSummand.hp, minimum);
-  calcData.atk = Math.max(atk + senzaiSummand.atk, 0);
-  calcData.damage = senzaiSummand.damage ?? 1;
-  calcData.cost = slotCost(card, slotData, senzaiSummand.cost, exCards);
-
-  // generate if ss exist
-  calcData.cdf = [];
-  calcData.cds = [];
-  [card.ssData, card.ss2Data].forEach((ss, i) => {
-    if (!ss.turn) return;
-    const own = senzaiSummand.skillCd?.[i] ?? { cdf: 0, cds: 0 };
-    calcData.cdf.push(ss.cdf + senzaiSummand.cdf + own.cdf);
-    calcData.cds.push(ss.cds + senzaiSummand.cds + own.cds);
-  });
-  // clear negative value
-  calcData.cdf = calcData.cdf.map((value) => Math.max(0, value));
-  calcData.cds = calcData.cds.map((value) => Math.max(0, value));
-
-  // return the calculated data
-  return calcData;
-};
 
 function CDColumnComponent({ cdArray }) {
   if (cdArray.length === 0) return <span>0</span>;
@@ -71,7 +40,7 @@ export default function SlotDataRow({
   const sourceEXCards = useSelector((state) => state.cards.sourceEXCards);
 
   const calcData = React.useMemo(
-    () => getCalculatedData(card, senzaiSummand, slotData, sourceEXCards),
+    () => slotStats(card, senzaiSummand, slotData, sourceEXCards),
     [card, senzaiSummand, slotData, sourceEXCards],
   );
 
@@ -221,7 +190,5 @@ SlotDataRow.propTypes = {
 };
 
 SlotDataRow.defaultProps = {
-  senzaiSummand: {
-    hp: 0, atk: 0, cost: 0, cdf: 0, cds: 0, damage: 1, swap: false,
-  },
+  senzaiSummand: EMPTY_SUMMAND,
 };
