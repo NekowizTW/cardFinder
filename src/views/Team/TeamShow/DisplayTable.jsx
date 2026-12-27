@@ -24,12 +24,19 @@ CrystalCell.propTypes = {
   id: PropTypes.string.isRequired,
 };
 
-// Players call a card by the last part of its name (「雨依」), not its title. When two cards in
-// the team share that part, the title before it tells them apart.
-const shortName = (name) => name.trim().split(/\s+/).pop()
-  .replace(/^[《「『（(]+|[》」』）)]+$/g, '');
-const titleOf = (name) => name.trim().split(/\s+/).slice(0, -1).join(' ')
-  .replace(/^[《「『（(]+|[》」』）)]+$/g, '');
+// Players call a card by the last part of its name (「雨依」), not its title: the part after the
+// last space, or after the last colon when there is no space (「AbCd-Υ：《無止境的戰爭：諾瓦》」).
+// When two cards in the team share that part, the title before it tells them apart.
+const splitName = (name) => {
+  const text = name.trim();
+  const words = text.split(/\s+/);
+  if (words.length > 1) return [words.slice(0, -1).join(' '), words.at(-1)];
+  const colon = Math.max(text.lastIndexOf('：'), text.lastIndexOf(':'));
+  return colon >= 0 ? [text.slice(0, colon), text.slice(colon + 1)] : ['', text];
+};
+const unwrap = (text) => text.replace(/^[《「『（(]+|[》」』）)]+$/g, '');
+const shortName = (name) => unwrap(splitName(name)[1]);
+const titleOf = (name) => unwrap(splitName(name)[0]);
 
 const hasSkill = (skill) => !!skill?.name && skill.name !== '無';
 
