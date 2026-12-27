@@ -148,17 +148,17 @@ const senzaiPropsFilter = {
   }) => ({
     senzai: senzai.map((item) => constructRegExp(item.value)),
   }),
+  // Every chosen 潛能 must be on the card (an intersection), in any of its 潛能 or L 潛能 slots.
   handler: (card, { senzai }) => {
     if (senzai.length) {
       const cardSenzais = [
         card.senzaiL_4, card.senzaiL_3, card.senzaiL_2, card.senzaiL_1,
         card.senzai_10, card.senzai_9, card.senzai_8, card.senzai_7, card.senzai_6,
         card.senzai_5, card.senzai_4, card.senzai_3, card.senzai_2, card.senzai_1,
-      ].filter((szString) => {
-        if (!szString) return false;
-        return senzai.some((szRegex) => szRegex.test(szString));
-      });
-      if (!cardSenzais.length) return false;
+      ].filter(Boolean);
+      if (!senzai.every((szRegex) => cardSenzais.some((szString) => szRegex.test(szString)))) {
+        return false;
+      }
     }
     return true;
   },

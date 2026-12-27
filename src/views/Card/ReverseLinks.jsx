@@ -121,8 +121,8 @@ export default function ReverseLinks({
         />
         {card.as2 ? (
           <ReverseSearchButton
+            handler={searchAS2}
             label="答題技能2"
-            onClick={searchAS2}
             sub={card.as2Data.type}
           />
         ) : null}
