@@ -33,6 +33,14 @@ export function slotCost(card, { bond = true, exs = [] } = {}, senzaiCost = 0, e
   return (bond ? Math.ceil(base * 0.8) : base) + crystals + senzaiCost;
 }
 
+// A 結晶 whose attachCost the wiki data lacks makes the slot's COST a lower bound, not a value.
+export function crystalCostUnknown({ exs = [] }, exCards = []) {
+  return exs.some((exId) => {
+    const exCard = exCards.find(({ id }) => id === exId);
+    return !exCard || Number.isNaN(Number.parseInt(exCard.attachCost, 10));
+  });
+}
+
 // The numbers one slot shows: base stats plus mana, then its 潛能 summand, and the CD of each SS.
 export function slotStats(card, senzaiSummand, slotData, exCards) {
   const mana = card.id ? slotData.mana : 0;

@@ -1,0 +1,42 @@
+.teamViews {
+  display: flex;
+  gap: 2px;
+  margin: 8px 0;
+  border-bottom: 2px solid #d6dde4;
+
+  button {
+    margin-bottom: -2px;
+    padding: 6px 20px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: #567;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+      border-bottom-color: #3b82c4;
+      color: #234;
+      font-weight: 700;
+    }
+
+    &:hover, &:focus-visible {
+      color: #3b82c4;
+    }
+  }
+}
+
+.teamSwitches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin: 8px 0;
+
+  .pure-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
