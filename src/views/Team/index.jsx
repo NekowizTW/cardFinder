@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Builder from './Builder';
 import Introduction from './Introduction';
 import Statistics from './Statistics';
+import { TeamHistoryProvider } from './teamHistory';
 import { decode, encode } from './utils';
 import { RestoreTeam } from '../../actions/teamActions';
 import { LoadingOverlay } from '../../components';
@@ -38,10 +39,18 @@ export default function Team() {
     };
   }, [dispatch, team]);
 
+  const pushNext = React.useRef(false);
+  const markHistoryStep = React.useCallback(() => {
+    pushNext.current = true;
+  }, []);
+
   // Keep the address bar on the edited team, so a reload or bookmark keeps every edit.
   React.useEffect(() => {
     if (!ready || teamCode === team) return;
-    navigate(teamCode ? `/team/${teamCode}` : '/team', { replace: true });
+    const replace = !pushNext.current;
+    pushNext.current = false;
+    // Keep the scroll position: the root ScrollRestoration would jump a new entry to the top.
+    navigate(teamCode ? `/team/${teamCode}` : '/team', { replace, preventScrollReset: true });
   }, [navigate, ready, team, teamCode]);
 
   if (status !== FETCH_STATUS.SUCCESS) {
@@ -51,10 +60,10 @@ export default function Team() {
   }
 
   return (
-    <div>
+    <TeamHistoryProvider value={markHistoryStep}>
       <Builder />
       <Statistics />
       <Introduction />
-    </div>
+    </TeamHistoryProvider>
   );
 }
