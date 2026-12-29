@@ -222,7 +222,7 @@ export default function Builder({ view, onViewChange }) {
             </button>
           </div>
           <p>{`隊伍總 COST：${totalCost}（隊長與 4 名隊員，不含援助者）`}</p>
-          <div ref={panelRef}>
+          <div ref={panelRef} className="teamPanelAnchor">
             <TeamPanel
               focus={focus}
               leaderEX={leaderEX}
