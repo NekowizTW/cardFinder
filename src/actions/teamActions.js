@@ -29,6 +29,9 @@ export const SetLeaderEXData = createAsyncThunk(
 // Payload { a, b }: the two slot indexes to swap, 5 being the helper.
 export const SwapTeamSlots = createAction('team/swapSlots');
 
+// Payload { from, to }: { slot, index } each, as moveCrystal takes them.
+export const MoveCrystal = createAction('team/moveCrystal');
+
 // Show the quest view (helper counted) instead of the in-game team screen.
 export const SetHelperMode = createAction('team/setHelperMode');
 

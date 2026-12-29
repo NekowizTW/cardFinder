@@ -97,6 +97,31 @@ export function swapSlots({ teamSlot, helperSlot }, a, b) {
   };
 }
 
+export const MAX_CRYSTALS = 3;
+
+// Moves the 結晶 at from { slot, index } to another slot, 5 being the helper. A to.index trades
+// places with the 結晶 there; a null to.index appends it, unless that slot is full.
+export function moveCrystal({ teamSlot, helperSlot }, from, to) {
+  const slots = [...teamSlot, helperSlot];
+  const source = slots[from.slot].exs;
+  const target = slots[to.slot].exs;
+  const moving = source[from.index];
+  if (from.slot === to.slot || (to.index === null && target.length >= MAX_CRYSTALS)) {
+    return { teamSlot, helperSlot };
+  }
+  slots[from.slot] = {
+    ...slots[from.slot],
+    exs: to.index === null
+      ? source.filter((_, i) => i !== from.index)
+      : source.with(from.index, target[to.index]),
+  };
+  slots[to.slot] = {
+    ...slots[to.slot],
+    exs: to.index === null ? [...target, moving] : target.with(to.index, moving),
+  };
+  return { teamSlot: slots.slice(0, 5), helperSlot: slots[5] };
+}
+
 /**
  * Decodes a serialized code into a team configuration object.
  *
