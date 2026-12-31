@@ -9,6 +9,7 @@ import MiniStrip from './MiniStrip';
 import SlotDetail from './SlotDetail';
 import { SenzaiSummandFormat, SLOT_LABELS, SlotDataFormat } from '../utils';
 import './style.scss';
+import './touchDrag';
 
 const TABS = [
   { key: 'detail', label: '詳情' },
