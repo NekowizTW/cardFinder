@@ -98,6 +98,8 @@ export function swapSlots({ teamSlot, helperSlot }, a, b) {
 }
 
 export const MAX_CRYSTALS = 3;
+// Where the site's side menu folds away; the team panel then moves its pickers to a drawer.
+export const NARROW_SCREEN = '(max-width: 47.99em)';
 
 // Moves the 結晶 at from { slot, index } to another slot, 5 being the helper. A to.index trades
 // places with the 結晶 there; a null to.index appends it, unless that slot is full.

@@ -172,6 +172,7 @@ export default function CardPicker({ slot, cardId, onPick }) {
       ) : null}
       <PickerGrid
         key={gridKey}
+        dragKind="card"
         emptyText="沒有符合的卡片。"
         items={items}
         onPick={onPick}

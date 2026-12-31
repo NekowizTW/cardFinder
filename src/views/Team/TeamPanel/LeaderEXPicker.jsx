@@ -60,7 +60,13 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
           取消大結晶
         </button>
       </div>
-      <PickerGrid key={search} emptyText="沒有符合的大結晶。" items={items} onPick={onPick} />
+      <PickerGrid
+        key={search}
+        dragKind="leaderEX"
+        emptyText="沒有符合的大結晶。"
+        items={items}
+        onPick={onPick}
+      />
     </div>
   );
 }

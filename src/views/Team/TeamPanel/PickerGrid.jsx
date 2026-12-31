@@ -3,9 +3,9 @@ import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import PropTypes from 'prop-types';
 
+import { usePickDrag } from './drag';
 import { WikiImage } from '../../../components';
 
-const TILE_MIN_WIDTH = 76;
 const GAP = 6;
 const FALLBACK_TILE_HEIGHT = 96;
 const PAGER_HEIGHT = 40;
@@ -21,10 +21,15 @@ function useFitPageSize(gridRef) {
     const panel = grid?.closest('.teamPanel');
     if (!grid || !panel) return undefined;
     const measure = () => {
-      const cols = Math.max(1, Math.floor((grid.clientWidth + GAP) / (TILE_MIN_WIDTH + GAP)));
+      // The stylesheet decides how narrow a tile gets, so read the columns it laid out.
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
       const tileHeight = grid.firstElementChild?.offsetHeight || FALLBACK_TILE_HEIGHT;
-      const offset = grid.getBoundingClientRect().top - panel.getBoundingClientRect().top;
-      const room = window.innerHeight - offset - PAGER_HEIGHT;
+      // In the narrow-screen drawer the page is what fits above the drawer's bottom edge.
+      const drawer = grid.closest('.teamDrawer');
+      const { top } = grid.getBoundingClientRect();
+      const room = drawer
+        ? drawer.getBoundingClientRect().bottom - top - PAGER_HEIGHT - GAP * 2
+        : window.innerHeight - (top - panel.getBoundingClientRect().top) - PAGER_HEIGHT;
       const rows = Math.max(MIN_ROWS, Math.floor((room + GAP) / (tileHeight + GAP)));
       setSize((prev) => (prev.cols === cols && prev.rows === rows ? prev : { cols, rows }));
     };
@@ -41,9 +46,66 @@ function useFitPageSize(gridRef) {
   return size.cols * size.rows;
 }
 
+function PickerTile({
+  id, filename, no, name, title, selected, dragKind, onPick, onInspect,
+}) {
+  const { ref, dragging } = usePickDrag(dragKind, id);
+  // A mouse or the keyboard can look at a tile without picking it; a touch cannot.
+  const inspect = onInspect && {
+    onPointerEnter: (e) => {
+      if (e.pointerType === 'mouse') onInspect(id);
+    },
+    onPointerLeave: () => onInspect(null),
+    onFocus: (e) => {
+      if (e.target.matches(':focus-visible')) onInspect(id);
+    },
+    onBlur: () => onInspect(null),
+  };
+  return (
+    <button
+      ref={ref}
+      aria-pressed={selected}
+      className={`pickerTile ${dragging ? 'is-dragging' : ''}`}
+      onClick={() => onPick(id)}
+      title={title ?? name}
+      type="button"
+      {...inspect}
+    >
+      <WikiImage filename={filename} height={56} width={56} />
+      <span className="pickerNo">{no}</span>
+      <span className="pickerName">{name}</span>
+    </button>
+  );
+}
+
+PickerTile.propTypes = {
+  id: PropTypes.string.isRequired,
+  filename: PropTypes.string,
+  no: PropTypes.string,
+  name: PropTypes.string,
+  title: PropTypes.string,
+  selected: PropTypes.bool,
+  dragKind: PropTypes.oneOf(['card', 'crystal', 'leaderEX']),
+  onPick: PropTypes.func.isRequired,
+  onInspect: PropTypes.func,
+};
+
+PickerTile.defaultProps = {
+  filename: undefined,
+  no: undefined,
+  name: undefined,
+  title: undefined,
+  selected: false,
+  dragKind: undefined,
+  onInspect: undefined,
+};
+
 // A grid of search results, one screen per page. Remount it (change its key) when the search
-// changes, so it starts over at the first page.
-export default function PickerGrid({ items, onPick, emptyText }) {
+// changes, so it starts over at the first page. With a dragKind, a tile can also be dragged onto
+// a member in the mini row.
+export default function PickerGrid({
+  items, onPick, emptyText, dragKind, onInspect,
+}) {
   const gridRef = React.useRef(null);
   const pageSize = useFitPageSize(gridRef);
   const [pageNum, setPageNum] = React.useState(0);
@@ -54,21 +116,15 @@ export default function PickerGrid({ items, onPick, emptyText }) {
   return (
     <React.Fragment>
       <ul ref={gridRef} className="pickerGrid">
-        {sliced.map(({
-          key, filename, no, name, title, selected,
-        }) => (
+        {sliced.map(({ key, ...item }) => (
           <li key={key}>
-            <button
-              aria-pressed={selected}
-              className="pickerTile"
-              onClick={() => onPick(key)}
-              title={title ?? name}
-              type="button"
-            >
-              <WikiImage filename={filename} height={56} width={56} />
-              <span className="pickerNo">{no}</span>
-              <span className="pickerName">{name}</span>
-            </button>
+            <PickerTile
+              {...item}
+              dragKind={dragKind}
+              id={key}
+              onInspect={onInspect}
+              onPick={onPick}
+            />
           </li>
         ))}
       </ul>
@@ -108,4 +164,11 @@ PickerGrid.propTypes = {
   })).isRequired,
   onPick: PropTypes.func.isRequired,
   emptyText: PropTypes.string.isRequired,
+  dragKind: PropTypes.oneOf(['card', 'crystal', 'leaderEX']),
+  onInspect: PropTypes.func,
+};
+
+PickerGrid.defaultProps = {
+  dragKind: undefined,
+  onInspect: undefined,
 };
