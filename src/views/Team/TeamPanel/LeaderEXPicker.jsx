@@ -11,7 +11,14 @@ import useGetLeaderExCards from '../../../hooks/useGetLeaderExCards';
 export default function LeaderEXPicker({ leaderEX, onPick }) {
   const [search, setSearch] = React.useState('');
   const { leaderEXCards, triggerFilter } = useGetLeaderExCards();
-  const current = useGetLeaderExCard(leaderEX);
+  // On touch a tap only shows a 大結晶, as the game does; 套用, or a drag, applies it. A mouse
+  // click applies at once. Applying any 大結晶 drops the preview.
+  const [preview, setPreview] = React.useState(null);
+  const previewed = preview?.leaderEX === leaderEX && preview.id !== leaderEX ? preview.id : null;
+  const shownId = previewed ?? leaderEX;
+  const current = useGetLeaderExCard(shownId);
+  const pick = (id, { touch } = {}) => (touch ? setPreview({ id, leaderEX }) : onPick(id));
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
 
   const items = React.useMemo(
     () => leaderEXCards.flatMap(([, group]) => group).map((leader) => ({
@@ -20,9 +27,9 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
       no: leader.rank,
       name: leader.name,
       title: `${leader.name} ${leader.rank}\n${leader.condition}\n${leader.skill}`,
-      selected: `${leader.name}${leader.rank}` === leaderEX,
+      selected: `${leader.name}${leader.rank}` === (previewed ?? leaderEX),
     })),
-    [leaderEX, leaderEXCards],
+    [leaderEX, leaderEXCards, previewed],
   );
 
   const handleSearch = (value) => {
@@ -32,9 +39,8 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
 
   return (
     <div className="picker">
-      {/* A pick applies at once and Back undoes it, so tapping a tile is also how to read it. */}
       <div className="leaderEXCurrent">
-        {leaderEX ? (
+        {shownId ? (
           <React.Fragment>
             <WikiImage filename={current.small_filename} height={40} width={40} />
             <span>
@@ -42,8 +48,19 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
               <span>{current.condition}</span>
               <span>{current.skill}</span>
             </span>
+            {previewed ? (
+              <button className="pickerEquip" onClick={() => onPick(previewed)} type="button">
+                套用
+              </button>
+            ) : null}
           </React.Fragment>
-        ) : <span>尚未選擇大結晶。點下方的大結晶就會套用並在這裡顯示條件和效果。</span>}
+        ) : (
+          <span>
+            {coarse
+              ? '尚未選擇大結晶。點下方的大結晶看條件和效果，按「套用」或拖到大結晶列套用。'
+              : '尚未選擇大結晶。點下方的大結晶就會套用並在這裡顯示條件和效果。'}
+          </span>
+        )}
       </div>
       <div className="pickerToolbar pure-form">
         <SearchBar
@@ -65,7 +82,7 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
         dragKind="leaderEX"
         emptyText="沒有符合的大結晶。"
         items={items}
-        onPick={onPick}
+        onPick={pick}
       />
     </div>
   );

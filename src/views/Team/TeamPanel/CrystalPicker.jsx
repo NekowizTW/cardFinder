@@ -12,7 +12,9 @@ import CrystalIcon from '../CrystalIcon';
 
 // The 結晶 in focus, spelled out: the mini row only has room for its icon. A long effect is cut
 // to fit; a tap on it lays the whole text over the tiles instead of pushing them down.
-function CrystalInfo({ id, label, onRemove }) {
+function CrystalInfo({
+  id, label, equipLabel, onEquip, onRemove,
+}) {
   const { exCard } = useGetExCard(id);
   const { info } = useGetSenzai(exCard.senzai_1);
   const attach = Number.parseInt(exCard.attachCost, 10);
@@ -24,6 +26,9 @@ function CrystalInfo({ id, label, onRemove }) {
         <b>{exCard.name}</b>
         <small>{`COST+${Number.isNaN(attach) ? '?' : attach}`}</small>
         <span className="crystalInfoLabel">{label}</span>
+        {onEquip ? (
+          <button className="pickerEquip" onClick={onEquip} type="button">{equipLabel}</button>
+        ) : null}
         {onRemove ? (
           <button className="pickerRemove" onClick={onRemove} type="button">
             <X aria-hidden size={12} />
@@ -46,10 +51,14 @@ function CrystalInfo({ id, label, onRemove }) {
 CrystalInfo.propTypes = {
   id: PropTypes.string.isRequired,
   label: PropTypes.string.isRequired,
+  equipLabel: PropTypes.string,
+  onEquip: PropTypes.func,
   onRemove: PropTypes.func,
 };
 
 CrystalInfo.defaultProps = {
+  equipLabel: '裝上',
+  onEquip: undefined,
   onRemove: undefined,
 };
 
@@ -61,6 +70,11 @@ export default function CrystalPicker({
 }) {
   const { exCards, search, triggerFilter } = useGetExCards();
   const [inspected, setInspected] = React.useState(null);
+  // On touch a tap only shows a 結晶, as the game does; 裝上, or a drag, equips it. A mouse shows
+  // one by hovering, so its click equips at once. Putting any 結晶 on drops the preview.
+  const [preview, setPreview] = React.useState(null);
+  const previewed = preview?.slot === slot && preview.placed === placed ? preview.id : null;
+  const pick = (id, { touch } = {}) => (touch ? setPreview({ slot, id, placed }) : onPick(id));
 
   const items = React.useMemo(
     () => exCards.map((exCard) => ({
@@ -68,19 +82,21 @@ export default function CrystalPicker({
       filename: exCard.smallFilename,
       no: `No.${exCard.id}`,
       name: exCard.name,
-      selected: target !== null && exCard.id === exs[target],
+      selected: exCard.id === previewed || (target !== null && exCard.id === exs[target]),
     })),
-    [exCards, exs, target],
+    [exCards, exs, target, previewed],
   );
 
   // Adding, there is no targeted 結晶, so the panel keeps the one just put on while it is on.
   let current = target === null ? null : exs[target];
   if (current === null && placed.slot === slot && exs.includes(placed.id)) current = placed.id;
-  const shown = inspected ?? current;
+  const shown = inspected ?? previewed ?? current;
 
   let label = '已裝備';
   if (shown !== current) label = '預覽';
   else if (target !== null) label = '點下方的結晶替換';
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const equip = shown === previewed && previewed !== current ? () => onPick(previewed) : undefined;
 
   return (
     <div className="picker">
@@ -94,13 +110,15 @@ export default function CrystalPicker({
       {/* Its height is fixed: a panel that grew under the mouse would push the tiles away. */}
       <section aria-label="結晶說明" aria-live="polite" className="crystalInfo">
         {shown === null ? (
-          <p>點下方的結晶加入這張卡。</p>
+          <p>{coarse ? '點下方的結晶看說明，按「裝上」或拖到隊員身上裝備。' : '點下方的結晶加入這張卡。'}</p>
         ) : (
           // Keyed by 結晶, so another one starts folded.
           <CrystalInfo
             key={shown}
+            equipLabel={target === null ? '裝上' : '替換'}
             id={shown}
             label={label}
+            onEquip={equip}
             onRemove={target !== null && shown === exs[target]
               ? () => onRemove(target) : undefined}
           />
@@ -112,7 +130,7 @@ export default function CrystalPicker({
         emptyText="沒有符合的結晶。"
         items={items}
         onInspect={setInspected}
-        onPick={onPick}
+        onPick={pick}
       />
     </div>
   );

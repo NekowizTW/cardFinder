@@ -682,6 +682,27 @@
   font-size: 11px;
 }
 
+.pickerEquip {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid #3b82c4;
+  border-radius: 4px;
+  background: #3b82c4;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover, &:focus-visible {
+    background: #2f6fb0;
+  }
+}
+
+.crystalInfoLabel + .pickerEquip {
+  margin-left: 0;
+}
+
 .pickerRemove {
   display: inline-flex;
   flex: none;

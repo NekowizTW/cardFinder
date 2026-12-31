@@ -65,6 +65,16 @@ function PickerTile({
   id, filename, no, name, title, selected, dragKind, onPick, onInspect,
 }) {
   const { ref, dragging } = usePickDrag(dragKind, id);
+  // onPick hears whether a finger tapped, so a picker can show a tile on touch instead of picking
+  // it. A click from the keyboard has no pointer and counts as a mouse.
+  const pointer = React.useRef('mouse');
+  const handlePointerDown = (e) => {
+    pointer.current = e.pointerType;
+  };
+  const handleClick = () => {
+    onPick(id, { touch: pointer.current === 'touch' });
+    pointer.current = 'mouse';
+  };
   // A mouse or the keyboard can look at a tile without picking it; a touch cannot.
   const inspect = onInspect && {
     onPointerEnter: (e) => {
@@ -81,7 +91,8 @@ function PickerTile({
       ref={ref}
       aria-pressed={selected}
       className={`pickerTile ${dragging ? 'is-dragging' : ''}`}
-      onClick={() => onPick(id)}
+      onClick={handleClick}
+      onPointerDown={handlePointerDown}
       title={title ?? name}
       type="button"
       {...inspect}
