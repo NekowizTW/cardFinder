@@ -10,7 +10,8 @@ import MiniStrip from './MiniStrip';
 import SlotDetail from './SlotDetail';
 import useMediaQuery from '../../../hooks/useMediaQuery';
 import {
-  MAX_CRYSTALS, NARROW_SCREEN, SenzaiSummandFormat, SLOT_LABELS, SlotDataFormat,
+  crystalPlaceFor,
+  NARROW_SCREEN, SenzaiSummandFormat, SLOT_LABELS, SlotDataFormat,
 } from '../utils';
 import './style.scss';
 
@@ -94,8 +95,7 @@ export default function TeamPanel({
     if (id !== slotData.id) onChangeSlot({ ...slotData, id });
   };
 
-  // A member with all 3 結晶 has no free place, so a pick replaces the last one, as in the game.
-  const crystalTarget = crystal ?? (exs.length < MAX_CRYSTALS ? null : MAX_CRYSTALS - 1);
+  const crystalTarget = crystal ?? crystalPlaceFor(exs.length);
 
   // Puts a 結晶 at index of a slot, or after its last one when index is null.
   const placeCrystal = (target, index, exId) => {

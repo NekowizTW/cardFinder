@@ -275,7 +275,7 @@
   }
 }
 
-// Everything under the portrait. A 結晶's take-off hint covers this part only.
+// Everything under the portrait.
 .miniBody {
   position: relative;
   display: flex;
@@ -470,7 +470,7 @@
       line-height: 1.2;
     }
 
-    // The name line and one line of the effect; a tap on the effect shows the rest.
+    // The name line and the first line of the text; a tap on the text shows the rest.
     .pickerInfo {
       height: 48px;
     }

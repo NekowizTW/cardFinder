@@ -98,8 +98,13 @@ export function swapSlots({ teamSlot, helperSlot }, a, b) {
 }
 
 export const MAX_CRYSTALS = 3;
+// Where a 結晶 put on a member with count 結晶 goes: a free place (null), or over the last one
+// when all are taken, as in the game.
+export const crystalPlaceFor = (count) => (count < MAX_CRYSTALS ? null : MAX_CRYSTALS - 1);
 // Where the site's side menu folds away; the team panel then moves its pickers to a drawer.
 export const NARROW_SCREEN = '(max-width: 47.99em)';
+// A finger, not a mouse, is the main pointer: there a tap previews what a click would apply.
+export const COARSE_POINTER = '(pointer: coarse)';
 
 // Moves the 結晶 at from { slot, index } to another slot, 5 being the helper. A to.index trades
 // places with the 結晶 there; a null to.index appends it, unless that slot is full.

@@ -38,18 +38,17 @@ function MiniCrystal({
   } = useCrystalDrag({
     slot, index, canDrag: true, onDrop: onMove, onPick,
   });
-  const states = [dragging && 'is-dragging', removing && 'is-removing', over && 'is-drop-over'];
   return (
     <button
       ref={ref}
       aria-label={`替換結晶：${exCard.name}`}
       aria-pressed={target}
-      className={['miniCrystal', ...states].filter(Boolean).join(' ')}
       onClick={onClick}
       title={exCard.name}
       type="button"
+      className={`miniCrystal ${dragging ? 'is-dragging' : ''} ${removing ? 'is-removing' : ''} ${
+        over ? 'is-drop-over' : ''}`}
     >
-      {/* The stylesheet sizes it to fit three across a member. */}
       <CrystalIcon id={id} />
       {removing ? <RemoveHint /> : null}
     </button>
@@ -115,12 +114,11 @@ function MiniSlot({
   let nextTab = focus.tab === 'leaderEX' ? 'detail' : focus.tab;
   if (!hasCard) nextTab = 'card';
 
-  const states = [isSlot && 'is-target', removing && 'is-removing', over && 'is-drop-over'];
-
   return (
     <li
       ref={slotRef}
-      className={['miniSlot', ...states].filter(Boolean).join(' ')}
+      className={`miniSlot ${isSlot ? 'is-target' : ''} ${removing ? 'is-removing' : ''} ${
+        over ? 'is-drop-over' : ''}`}
     >
       {removing ? <RemoveHint /> : null}
       <button
@@ -138,7 +136,6 @@ function MiniSlot({
         )}
       </button>
       {hasCard ? (
-        // A 結晶's take-off hint covers this part only, so the card above shows it stays.
         <div className="miniBody">
           <div className="miniCrystals">
             {exs.map((exId, i) => (
@@ -200,14 +197,14 @@ function MiniLeaderEX({
   const {
     ref, dragging, removing, over,
   } = useLeaderEXDrag({ canDrag: Boolean(leaderEX), onPick });
-  const states = [dragging && 'is-dragging', removing && 'is-removing', over && 'is-drop-over'];
   return (
     <button
       ref={ref}
       aria-pressed={pressed}
-      className={['miniLeaderEX', ...states].filter(Boolean).join(' ')}
       onClick={onClick}
       type="button"
+      className={`miniLeaderEX ${dragging ? 'is-dragging' : ''} ${removing ? 'is-removing' : ''} ${
+        over ? 'is-drop-over' : ''}`}
     >
       {leaderEX ? `大結晶：${name} ${rank}` : '大結晶：未選擇'}
       {removing ? <RemoveHint /> : null}

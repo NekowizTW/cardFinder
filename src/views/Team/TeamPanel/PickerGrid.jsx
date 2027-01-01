@@ -5,6 +5,7 @@ import PropTypes from 'prop-types';
 
 import { usePickDrag } from './drag';
 import { WikiImage } from '../../../components';
+import { clamp } from '../utils';
 
 const GAP = 6;
 const FALLBACK_TILE_HEIGHT = 96;
@@ -23,6 +24,7 @@ function useFitPageSize(gridRef) {
     const grid = gridRef.current;
     const panel = grid?.closest('.teamPanel');
     if (!grid || !panel) return undefined;
+    const body = grid.closest('.teamDrawer .teamPanelBody');
     const measure = () => {
       // The stylesheet decides how narrow a tile gets, so read the columns it laid out.
       const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
@@ -30,7 +32,6 @@ function useFitPageSize(gridRef) {
       // In the narrow-screen drawer the page is what fits in the drawer's body, measured to the
       // pixel: there a row more or less is a third of the picker. The body ends above the
       // drawer's safe-area padding.
-      const body = grid.closest('.teamDrawer .teamPanelBody');
       const gridBox = grid.getBoundingClientRect();
       let room;
       let gap = GAP;
@@ -49,10 +50,10 @@ function useFitPageSize(gridRef) {
       setSize((prev) => (prev.cols === cols && prev.rows === rows ? prev : { cols, rows }));
     };
     measure();
-    // The drawer's body changes height with the browser's toolbar, and without the window.
+    // The drawer's body changes height when the browser's toolbar slides, which resizes no
+    // window.
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
-    const body = grid.closest('.teamDrawer .teamPanelBody');
     if (body) observer.observe(body);
     window.addEventListener('resize', measure);
     return () => {
@@ -65,7 +66,7 @@ function useFitPageSize(gridRef) {
 }
 
 function PickerTile({
-  id, filename, no, name, title, selected, dragKind, onPick, onInspect,
+  id, filename, no, name, selected, dragKind, onPick, onInspect,
 }) {
   const { ref, dragging } = usePickDrag(dragKind, id);
   // onPick hears whether a finger tapped, so a picker can show a tile on touch instead of picking
@@ -95,7 +96,7 @@ function PickerTile({
       className={`pickerTile ${dragging ? 'is-dragging' : ''}`}
       onClick={handleClick}
       onPointerDown={handlePointerDown}
-      title={title ?? name}
+      title={name}
       type="button"
       {...inspect}
     >
@@ -112,9 +113,8 @@ PickerTile.propTypes = {
   filename: PropTypes.string,
   no: PropTypes.string,
   name: PropTypes.string,
-  title: PropTypes.string,
   selected: PropTypes.bool,
-  dragKind: PropTypes.oneOf(['card', 'crystal', 'leaderEX']),
+  dragKind: PropTypes.oneOf(['card', 'crystal', 'leaderEX']).isRequired,
   onPick: PropTypes.func.isRequired,
   onInspect: PropTypes.func,
 };
@@ -123,9 +123,7 @@ PickerTile.defaultProps = {
   filename: undefined,
   no: undefined,
   name: undefined,
-  title: undefined,
   selected: false,
-  dragKind: undefined,
   onInspect: undefined,
 };
 
@@ -164,8 +162,7 @@ function useSwipePage(onTurn) {
 }
 
 // A grid of search results, one screen per page. Remount it (change its key) when the search
-// changes, so it starts over at the first page. With a dragKind, a tile can also be dragged onto
-// a member in the mini row.
+// changes, so it starts over at the first page. A tile can also be dragged onto the mini row.
 export default function PickerGrid({
   items, onPick, emptyText, dragKind, onInspect,
 }) {
@@ -176,7 +173,7 @@ export default function PickerGrid({
   const page = Math.min(pageNum, pageCount - 1);
   const sliced = items.slice(pageSize * page, pageSize * (page + 1));
   const swipe = useSwipePage((step) => {
-    setPageNum(Math.max(0, Math.min(page + step, pageCount - 1)));
+    setPageNum(clamp(page + step, { min: 0, max: pageCount - 1 }));
   });
 
   return (
@@ -225,16 +222,14 @@ PickerGrid.propTypes = {
     filename: PropTypes.string,
     no: PropTypes.string,
     name: PropTypes.string,
-    title: PropTypes.string,
     selected: PropTypes.bool,
   })).isRequired,
   onPick: PropTypes.func.isRequired,
   emptyText: PropTypes.string.isRequired,
-  dragKind: PropTypes.oneOf(['card', 'crystal', 'leaderEX']),
+  dragKind: PropTypes.oneOf(['card', 'crystal', 'leaderEX']).isRequired,
   onInspect: PropTypes.func,
 };
 
 PickerGrid.defaultProps = {
-  dragKind: undefined,
   onInspect: undefined,
 };

@@ -6,7 +6,7 @@ import {
 } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 
 import './touchDrag';
-import { MAX_CRYSTALS } from '../utils';
+import { crystalPlaceFor } from '../utils';
 
 const SLOT_DRAG = 'team-slot';
 const CRYSTAL_DRAG = 'team-crystal';
@@ -65,7 +65,7 @@ export function useSlotDrag({
           setOver(false);
           if (!isInnermost(args)) return;
           const { data } = args.source;
-          const to = { slot: idx, index: crystalCount < MAX_CRYSTALS ? null : MAX_CRYSTALS - 1 };
+          const to = { slot: idx, index: crystalPlaceFor(crystalCount) };
           if (data.type === SLOT_DRAG) onSwap(data.idx, idx);
           else if (data.type === CRYSTAL_DRAG) {
             onMoveCrystal({ slot: data.slot, index: data.index }, to);
@@ -92,7 +92,7 @@ export function useCrystalDrag({
   const [over, setOver] = React.useState(false);
 
   React.useEffect(() => {
-    const target = onDrop && dropTargetForElements({
+    const target = dropTargetForElements({
       element: ref.current,
       canDrop: ({ source: { data } }) => (data.type === CRYSTAL_DRAG && data.slot !== slot)
         || (data.type === PICK_DRAG && data.kind === 'crystal'),
@@ -115,7 +115,7 @@ export function useCrystalDrag({
         setRemoving(false);
       },
     });
-    return target ? combine(source, target) : source;
+    return combine(source, target);
   }, [slot, index, canDrag, onDrop, onPick]);
 
   return {
@@ -123,13 +123,12 @@ export function useCrystalDrag({
   };
 }
 
-// A picker tile, dragged onto the mini row. kind is 'card', 'crystal' or 'leaderEX'; without one
-// it stays put.
+// A picker tile, dragged onto the mini row. kind is 'card', 'crystal' or 'leaderEX'.
 export function usePickDrag(kind, id) {
   const ref = React.useRef(null);
   const [dragging, setDragging] = React.useState(false);
 
-  React.useEffect(() => kind && draggable({
+  React.useEffect(() => draggable({
     element: ref.current,
     getInitialData: () => ({ type: PICK_DRAG, kind, id }),
     onDragStart: () => setDragging(true),

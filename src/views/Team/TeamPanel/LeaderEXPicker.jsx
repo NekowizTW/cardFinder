@@ -8,6 +8,7 @@ import { SearchBar, WikiImage } from '../../../components';
 import useGetLeaderExCard from '../../../hooks/useGetLeaderExCard';
 import useGetLeaderExCards from '../../../hooks/useGetLeaderExCards';
 import useMediaQuery from '../../../hooks/useMediaQuery';
+import { COARSE_POINTER } from '../utils';
 
 // Picks the team's 大結晶; its value is name plus rank, as the team code stores it.
 export default function LeaderEXPicker({ leaderEX, onPick }) {
@@ -18,10 +19,12 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
   // shows one by hovering, so its click applies at once. Applying any 大結晶 drops the preview.
   const [preview, setPreview] = React.useState(null);
   const previewed = preview?.leaderEX === leaderEX && preview.id !== leaderEX ? preview.id : null;
+  // Left stale, a preview would come back when Back restores the 大結晶 it was for.
+  if (preview !== null && previewed === null) setPreview(null);
   const shownId = inspected ?? previewed ?? leaderEX;
   const current = useGetLeaderExCard(shownId);
   const pick = (id, { touch } = {}) => (touch ? setPreview({ id, leaderEX }) : onPick(id));
-  const coarse = useMediaQuery('(pointer: coarse)');
+  const coarse = useMediaQuery(COARSE_POINTER);
 
   const items = React.useMemo(
     () => leaderEXCards.flatMap(([, group]) => group).map((leader) => ({

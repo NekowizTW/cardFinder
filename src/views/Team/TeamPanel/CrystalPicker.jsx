@@ -11,6 +11,7 @@ import useGetExCards from '../../../hooks/useGetExCards';
 import useGetSenzai from '../../../hooks/useGetSenzai';
 import useMediaQuery from '../../../hooks/useMediaQuery';
 import CrystalIcon from '../CrystalIcon';
+import { COARSE_POINTER } from '../utils';
 
 // The 結晶 in focus, spelled out: the mini row only has room for its icon.
 function CrystalInfo({
@@ -66,12 +67,14 @@ export default function CrystalPicker({
   const [preview, setPreview] = React.useState(null);
   const previewed = preview?.slot === slot && preview.target === target
     && preview.placed === placed ? preview.id : null;
+  // Left stale, a preview would come back with the member or place it was for.
+  if (preview !== null && previewed === null) setPreview(null);
   const pick = (id, { touch } = {}) => (touch
     ? setPreview({
       slot, target, placed, id,
     })
     : onPick(id));
-  const coarse = useMediaQuery('(pointer: coarse)');
+  const coarse = useMediaQuery(COARSE_POINTER);
 
   const items = React.useMemo(
     () => exCards.map((exCard) => ({
@@ -88,15 +91,15 @@ export default function CrystalPicker({
   // panel shows the 結晶 a pick replaces.
   const replaced = target === null ? null : exs[target];
   const justPlaced = placed.slot === slot && exs.includes(placed.id) ? placed.id : null;
-  const looking = inspected ?? previewed;
-  const shown = looking ?? justPlaced ?? replaced;
+  const shown = inspected ?? previewed ?? justPlaced ?? replaced;
 
-  // Adding, even a 結晶 the member already has is one more.
-  const isNew = (id) => id !== null && (target === null || id !== replaced);
-  let label = '已裝備';
-  if (isNew(looking)) label = '預覽';
-  else if (shown === replaced) label = '點下方的結晶替換';
-  const equip = shown === previewed && isNew(previewed) ? () => onPick(previewed) : undefined;
+  // A member can carry the same 結晶 more than once, and adding puts one more on, so the label
+  // counts how many are on rather than saying whether it is.
+  const count = exs.filter((id) => id === shown).length;
+  let label = count > 0 ? `已裝 ${count} 顆` : '預覽';
+  if (shown === replaced) label = '點下方的結晶替換';
+  const wouldChange = (id) => id !== null && (target === null || id !== replaced);
+  const equip = shown === previewed && wouldChange(previewed) ? () => onPick(previewed) : undefined;
 
   return (
     <div className="picker">
@@ -107,7 +110,6 @@ export default function CrystalPicker({
           style={{ flexGrow: 1 }}
         />
       </div>
-      {/* Its height is fixed: a panel that grew under the mouse would push the tiles away. */}
       <section aria-label="結晶說明" aria-live="polite" className="pickerInfo">
         {shown === null ? (
           <p>{coarse ? '點下方的結晶看說明，按「裝上」或拖到隊員身上裝備。' : '點下方的結晶加入這張卡。'}</p>
