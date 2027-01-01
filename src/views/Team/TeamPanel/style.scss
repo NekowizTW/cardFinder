@@ -65,7 +65,7 @@
   }
 }
 
-.pickerTarget, .pickerEmpty {
+.pickerEmpty {
   margin: 0;
   color: #567;
   font-size: 13px;
@@ -78,6 +78,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  // Sideways swipes turn the page; up and down still scroll.
+  touch-action: pan-y;
 }
 
 .pickerTile {
@@ -95,6 +97,8 @@
   cursor: pointer;
 
   img {
+    width: 56px;
+    height: 56px;
     border-radius: 4px;
   }
 
@@ -105,6 +109,10 @@
   &[aria-pressed="true"] {
     border-color: #3b82c4;
     background: #eef5fc;
+  }
+
+  &.is-dragging {
+    opacity: 0.4;
   }
 }
 
@@ -168,13 +176,16 @@
   }
 }
 
+// One compact member, six across at every width as on the game's team screens: portrait, three
+// 結晶 places, then the numbers. Names are left to the panel below.
 .miniSlot {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  padding: 3px 2px;
+  padding: 2px 0;
   border: 1px solid #d6dde4;
   border-radius: 4px;
   background: #fff;
@@ -187,14 +198,20 @@
     border-color: #3b82c4;
     box-shadow: 0 0 0 1px #3b82c4;
   }
+
+  &.is-drop-over {
+    border-color: #e0a030;
+    box-shadow: 0 0 0 2px #e0a030;
+    background: #fff7e6;
+  }
 }
 
 .miniPortrait {
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 100%;
-  max-width: 42px;
+  width: calc(100% - 4px);
+  max-width: 72px;
   aspect-ratio: 1;
   padding: 0;
   border: 1px solid transparent;
@@ -202,29 +219,34 @@
   background: #eef2f6;
   color: #89a;
 
+  &.is-dragging {
+    opacity: 0.4;
+  }
+
   img {
     border-radius: 3px;
   }
 }
 
+// All three 結晶 on one line at every width, as in the game: where a member is narrow they
+// shrink and squeeze a little past its edge.
 .miniCrystals {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 36px));
   justify-content: center;
-  gap: 2px;
+  width: calc(100% + 4px);
 }
 
 .miniCrystal {
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 18px;
-  height: 18px;
+  width: 100%;
+  aspect-ratio: 1;
   padding: 0;
   border: 1px solid #c7d0d9;
-  border-radius: 3px;
+  border-radius: 50%;
   background: #f2f5f8;
-  overflow: hidden;
 
   &.is-empty {
     border-style: dashed;
@@ -233,18 +255,45 @@
 
   &[aria-pressed="true"] {
     border-color: #3b82c4;
-    box-shadow: 0 0 0 1px #3b82c4;
+    box-shadow: 0 0 0 2px #3b82c4;
   }
+
+  &.is-dragging {
+    opacity: 0.4;
+  }
+
+  &.is-drop-over {
+    border-color: #e0a030;
+    box-shadow: 0 0 0 2px #e0a030;
+    background: #fff7e6;
+  }
+
+  img {
+    width: 100%;
+    max-width: 28px;
+    height: auto;
+  }
+}
+
+// Everything under the portrait.
+.miniBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 2px;
 }
 
 .miniStats {
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: 3px;
+  column-gap: 2px;
   align-self: stretch;
   margin: 0;
+  padding: 0 2px;
   font-size: 10px;
-  line-height: 1.3;
+  line-height: 1.25;
 
   dt {
     color: #789;
@@ -254,6 +303,216 @@
     margin: 0;
     font-weight: 700;
     text-align: right;
+  }
+}
+
+// While letting go would take it off, the dragged card or 結晶 says so in its place: red, an
+// arrow down to the pickers below, and words, so the color is not the only sign.
+.miniSlot.is-removing {
+  border-color: #b5473a;
+  box-shadow: 0 0 0 2px #b5473a;
+}
+
+.miniRemoveHint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  border-radius: 4px;
+  background: rgb(251 241 240 / 92%);
+  color: #b5473a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+// A 結晶 is too small to carry the words, so its hint covers the 結晶 and numbers of the member
+// it is leaving, under the card, which stays.
+.miniCrystal.is-removing {
+  border: 1px dashed #b5473a;
+  opacity: 1;
+}
+
+.miniStrip .miniLeaderEX {
+  position: relative;
+
+  &.is-removing {
+    border: 1px dashed #b5473a;
+    opacity: 1;
+  }
+
+  .miniRemoveHint {
+    flex-direction: row;
+    gap: 4px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+}
+
+.teamDrawer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid #d6dde4;
+  border-radius: 10px 10px 0 0;
+  background: #fafbfc;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, .12);
+
+  // Open, it reaches up to the pinned mini row (44px under the menu button) and no further.
+  &.is-open {
+    height: calc(100dvh - 44px - var(--team-head-height, 0px));
+  }
+
+  .teamPanelTabs {
+    flex: none;
+    flex-wrap: nowrap;
+    padding: 6px 4px 0;
+
+    button {
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+  }
+
+  .teamPanelTarget {
+    white-space: nowrap;
+  }
+
+  .teamPanelBody {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.teamDrawer .drawerToggle {
+  margin-left: auto;
+  align-self: center;
+  padding: 4px 8px;
+  border: none;
+}
+
+// On a narrow screen the tabs and pickers move to a drawer at the bottom of the screen, and
+// everything in it is tightened to leave the room to the tiles.
+@media screen and (max-width: 47.99em) {
+  .miniStrip {
+    padding-right: 3px;
+    padding-left: 3px;
+
+    ul {
+      gap: 2px;
+    }
+  }
+
+  // The page's 2em side padding would cost each member a tenth of its width. With its body in the
+  // drawer the panel is only as tall as its mini row; while the drawer is open, the room below it
+  // is what lets the page scroll the row up under the menu button.
+  .teamPanel {
+    margin: 8px -26px 16px;
+    // Scrolled into place, the row stops under the site's menu button.
+    scroll-margin-top: 44px;
+
+    &.is-drawer-open {
+      margin-bottom: calc(100dvh - 44px - var(--team-head-height, 0px));
+    }
+  }
+
+  .teamDrawer {
+    .teamPanelBody {
+      padding: 6px 6px 4px;
+    }
+
+    .picker {
+      gap: 4px;
+    }
+
+    .pickerToolbar {
+      flex-wrap: nowrap;
+
+      input {
+        min-width: 0;
+        padding-top: 4px;
+        padding-bottom: 4px;
+      }
+
+      .pure-button {
+        flex: none;
+        padding: 4px 8px;
+        font-size: 13px;
+      }
+    }
+
+    .pickerGrid {
+      grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+      gap: 4px;
+    }
+
+    .pickerTile {
+      padding: 2px 1px;
+
+      img {
+        width: 48px;
+        height: 48px;
+      }
+    }
+
+    .pickerName {
+      font-size: 10px;
+      line-height: 1.2;
+    }
+
+    // The name line and the first line of the text; a tap on the text shows the rest.
+    .pickerInfo {
+      height: 48px;
+    }
+
+    .pickerInfoCard:not(.is-expanded) {
+      .pickerInfoText, .pickerInfoLine {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
+
+    .swapRow {
+      flex-wrap: nowrap;
+      margin-bottom: 4px;
+      padding-bottom: 4px;
+      overflow-x: auto;
+      white-space: nowrap;
+
+      button {
+        flex: none;
+        padding: 2px 6px;
+      }
+    }
+  }
+}
+
+// A long press starts a drag on touch; without these it selects text or opens the image menu,
+// and the image inside, not the button, would be what gets dragged.
+.miniPortrait, .miniCrystal, .miniLeaderEX, .pickerTile {
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  img {
+    pointer-events: none;
+  }
+}
+
+@media (pointer: fine) {
+  .miniStrip .miniPortrait:has(img), .miniStrip .miniCrystal:not(.is-empty),
+  .miniStrip .miniLeaderEX[draggable="true"], .pickerTile[draggable="true"] {
+    cursor: grab;
   }
 }
 
@@ -275,6 +534,17 @@
     border-color: #3b82c4;
     box-shadow: 0 0 0 1px #3b82c4;
   }
+
+  &.is-dragging {
+    opacity: 0.4;
+  }
+
+  &.is-drop-over {
+    border-color: #e0a030;
+    box-shadow: 0 0 0 2px #e0a030;
+    background: #fff7e6;
+  }
+
 }
 
 .pickerPager {
@@ -341,54 +611,135 @@
   &.prop-single { --prop-color: #56606a; }
 }
 
-.equippedCrystals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+// A fixed slot, so what it shows never moves the tiles. Its height holds the name line and three
+// lines of effect, which most effects fit in. An expanded effect overflows it, laid over the tiles.
+.pickerInfo {
+  position: relative;
+  flex: none;
+  height: 84px;
+  color: #456;
+  font-size: 12px;
+  line-height: 1.45;
 
-  li {
-    display: flex;
-    align-items: stretch;
-    border: 1px solid #c7d0d9;
+  > p, .pickerInfoCard {
+    box-sizing: border-box;
+    padding: 3px 8px;
+    border: 1px solid #e1e6eb;
     border-radius: 4px;
     background: #fff;
-
-    &.is-target {
-      border-color: #3b82c4;
-      box-shadow: 0 0 0 1px #3b82c4;
-    }
   }
 
-  button {
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
+  > p {
+    height: 100%;
+    margin: 0;
   }
 }
 
-.equippedCrystals .equippedMain {
+.pickerInfoCard {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  &.is-expanded {
+    bottom: auto;
+    min-height: 100%;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+  }
+}
+
+.pickerInfoText {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickerInfoLine {
+  display: block;
+}
+
+.pickerInfoScroll {
+  flex: 1;
+  min-height: 0;
+  margin-top: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pickerInfoHead {
+  display: flex;
+  flex: none;
   align-items: center;
   gap: 4px;
-  padding: 3px 6px;
-  font-size: 12px;
+  min-height: 22px;
+  white-space: nowrap;
+
+  img {
+    flex: none;
+  }
+
+  b {
+    overflow: hidden;
+    color: #234;
+    font-size: 13px;
+    text-overflow: ellipsis;
+  }
 
   small {
+    flex: none;
     color: #789;
   }
 }
 
-.equippedCrystals .equippedRemove {
-  display: flex;
+.pickerInfoLabel {
+  flex: none;
+  margin-left: auto;
+  color: #89a;
+  font-size: 11px;
+}
+
+.pickerEquip {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid #3b82c4;
+  border-radius: 4px;
+  background: #3b82c4;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover, &:focus-visible {
+    background: #2f6fb0;
+  }
+}
+
+.pickerInfoLabel + .pickerEquip {
+  margin-left: 0;
+}
+
+.pickerRemove {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  padding: 0 6px;
-  border-left: 1px solid #e1e6eb;
+  gap: 2px;
+  padding: 1px 6px;
+  border: 1px solid #e3b8b2;
+  border-radius: 4px;
+  background: #fff;
   color: #b5473a;
+  font: inherit;
+  cursor: pointer;
 
   &:hover, &:focus-visible {
     background: #fbeaea;
@@ -666,25 +1017,7 @@
   }
 }
 
-// On touch, the 結晶 area of a mini card is one button tall enough for a finger, and the chips
-// in 詳情 grow to finger size; with a mouse nothing changes.
-.miniStrip .miniCrystals.is-touch {
-  align-items: center;
-  justify-content: center;
-  align-self: stretch;
-  min-height: 32px;
-  padding: 0 2px;
-  border: 1px solid #c7d0d9;
-  border-radius: 4px;
-  background: #f2f5f8;
-  color: #89a;
-
-  &[aria-pressed="true"] {
-    border-color: #3b82c4;
-    box-shadow: 0 0 0 1px #3b82c4;
-  }
-}
-
+// On touch the chips in 詳情 grow to finger size; with a mouse nothing changes.
 @media (pointer: coarse) {
   .slotChip {
     min-height: 32px;
@@ -695,34 +1028,6 @@
   .chipMenuOptions button {
     min-width: 36px;
     min-height: 36px;
-  }
-}
-
-.leaderEXCurrent {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid #e1e6eb;
-  border-radius: 4px;
-  background: #fff;
-  color: #456;
-  font-size: 12px;
-
-  img {
-    flex: none;
-    border-radius: 4px;
-  }
-
-  > span {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.4;
-  }
-
-  b {
-    color: #234;
-    font-size: 13px;
   }
 }
 
@@ -740,9 +1045,16 @@
   font-size: 12px;
 }
 
-// Below 64em the menu button covers the top 44px, so a panel scrolled into view stops under it.
+// From 48em to 64em the menu is folded to a 44px button while the panel stays on the page, so a
+// panel scrolled into view stops under the button. Below 48em the drawer pins it instead.
 @media screen and (max-width: 63.99em) {
   .teamPanelAnchor {
     scroll-margin-top: 44px;
   }
+}
+
+// Set while the narrow-screen drawer is open; no pull-to-refresh either.
+html.teamDrawerOpen {
+  overflow: hidden;
+  overscroll-behavior: none;
 }

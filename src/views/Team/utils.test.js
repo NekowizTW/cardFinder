@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-/* eslint-disable-next-line import-x/extensions -- Node's test runner needs the extensions */
-import { decode, encode, swapSlots } from './utils.js';
+import {
+  decode, encode, moveCrystal, swapSlots,
+  /* eslint-disable-next-line import-x/extensions -- Node's test runner needs the extensions */
+} from './utils.js';
 
 const ids = (code) => decode(code).teamSlot.map(({ id }) => id);
 
@@ -67,4 +69,30 @@ test('every kind of 大結晶 name survives the round trip', () => {
 
 test('a code with only a 大結晶 keeps it', () => {
   assert.equal(decode('LGUARDIANSS1').leaderEX, 'GUARDIANSS1');
+});
+
+const crystalsOf = (team) => [...team.teamSlot, team.helperSlot].map(({ exs }) => exs);
+
+test('a 結晶 dropped on another 結晶 trades places with it', () => {
+  const team = decode('T13572E128E512T13258E202E287E179');
+  const moved = moveCrystal(team, { slot: 0, index: 1 }, { slot: 1, index: 2 });
+  assert.deepEqual(crystalsOf(moved).slice(0, 2), [['128', '179'], ['202', '287', '512']]);
+});
+
+test('a 結晶 dropped on a free place moves to the end of that member', () => {
+  const team = decode('T13572E128E512T13258E202');
+  const moved = moveCrystal(team, { slot: 0, index: 0 }, { slot: 1, index: null });
+  assert.deepEqual(crystalsOf(moved).slice(0, 2), [['512'], ['202', '128']]);
+});
+
+test('the helper gives and takes 結晶 like a member', () => {
+  const team = decode('T13572E128H13258E202');
+  const moved = moveCrystal(team, { slot: 5, index: 0 }, { slot: 0, index: 0 });
+  assert.equal(encode(moved), 'T13572E202H13258E128');
+});
+
+test('a member with 3 結晶 takes no fourth', () => {
+  const team = decode('T13572E128T13258E202E287E179');
+  const moved = moveCrystal(team, { slot: 0, index: 0 }, { slot: 1, index: null });
+  assert.deepEqual(crystalsOf(moved), crystalsOf(team));
 });
