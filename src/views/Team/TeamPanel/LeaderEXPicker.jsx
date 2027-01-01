@@ -3,6 +3,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import PickerGrid from './PickerGrid';
+import PickerInfo from './PickerInfo';
 import { SearchBar, WikiImage } from '../../../components';
 import useGetLeaderExCard from '../../../hooks/useGetLeaderExCard';
 import useGetLeaderExCards from '../../../hooks/useGetLeaderExCards';
@@ -40,32 +41,34 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
 
   return (
     <div className="picker">
-      <div className="leaderEXCurrent">
+      <section aria-label="大結晶說明" aria-live="polite" className="pickerInfo">
         {shownId ? (
-          <React.Fragment>
-            <WikiImage filename={current.small_filename} height={40} width={40} />
-            <span>
-              <b>{`${current.name} ${current.rank}`}</b>
-              <span>{current.condition}</span>
-              <span>{current.skill}</span>
-            </span>
-            {previewed ? (
+          <PickerInfo
+            key={shownId}
+            head={(
               <React.Fragment>
-                <span className="crystalInfoLabel">預覽</span>
-                <button className="pickerEquip" onClick={() => onPick(previewed)} type="button">
-                  套用
-                </button>
+                <WikiImage filename={current.small_filename} height={20} width={20} />
+                <b>{`${current.name} ${current.rank}`}</b>
+                <span className="pickerInfoLabel">{previewed ? '預覽' : '已套用'}</span>
+                {previewed ? (
+                  <button className="pickerEquip" onClick={() => onPick(previewed)} type="button">
+                    套用
+                  </button>
+                ) : null}
               </React.Fragment>
-            ) : null}
-          </React.Fragment>
+            )}
+          >
+            <span className="pickerInfoLine">{current.condition}</span>
+            <span className="pickerInfoLine">{current.skill}</span>
+          </PickerInfo>
         ) : (
-          <span>
+          <p>
             {coarse
               ? '尚未選擇大結晶。點下方的大結晶看條件和效果，按「套用」或拖到大結晶列套用。'
               : '尚未選擇大結晶。點下方的大結晶就會套用並在這裡顯示條件和效果。'}
-          </span>
+          </p>
         )}
-      </div>
+      </section>
       <div className="pickerToolbar pure-form">
         <SearchBar
           onSearch={handleSearch}

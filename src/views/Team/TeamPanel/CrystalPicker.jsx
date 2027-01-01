@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import PropTypes from 'prop-types';
 
 import PickerGrid from './PickerGrid';
+import PickerInfo from './PickerInfo';
 import { SearchBar, SkillText } from '../../../components';
 import useGetExCard from '../../../hooks/useGetExCard';
 import useGetExCards from '../../../hooks/useGetExCards';
@@ -11,42 +12,31 @@ import useGetSenzai from '../../../hooks/useGetSenzai';
 import useMediaQuery from '../../../hooks/useMediaQuery';
 import CrystalIcon from '../CrystalIcon';
 
-// The 結晶 in focus, spelled out: the mini row only has room for its icon. A long effect is cut
-// to fit; a tap on it lays the whole text over the tiles instead of pushing them down.
+// The 結晶 in focus, spelled out: the mini row only has room for its icon.
 function CrystalInfo({
   id, label, equipLabel, onEquip, onRemove,
 }) {
   const { exCard } = useGetExCard(id);
   const { info } = useGetSenzai(exCard.senzai_1);
   const attach = Number.parseInt(exCard.attachCost, 10);
-  const [expanded, setExpanded] = React.useState(false);
-  return (
-    <div className={`crystalInfoCard ${expanded ? 'is-expanded' : ''}`}>
-      <div className="crystalInfoHead">
-        <CrystalIcon id={id} size={20} />
-        <b>{exCard.name}</b>
-        <small>{`COST+${Number.isNaN(attach) ? '?' : attach}`}</small>
-        <span className="crystalInfoLabel">{label}</span>
-        {onEquip ? (
-          <button className="pickerEquip" onClick={onEquip} type="button">{equipLabel}</button>
-        ) : null}
-        {onRemove ? (
-          <button className="pickerRemove" onClick={onRemove} type="button">
-            <X aria-hidden size={12} />
-            卸下這顆
-          </button>
-        ) : null}
-      </div>
-      <button
-        aria-expanded={expanded}
-        className="crystalInfoText"
-        onClick={() => setExpanded(!expanded)}
-        type="button"
-      >
-        <SkillText text={info || exCard.senzai_1} />
-      </button>
-    </div>
+  const head = (
+    <React.Fragment>
+      <CrystalIcon id={id} size={20} />
+      <b>{exCard.name}</b>
+      <small>{`COST+${Number.isNaN(attach) ? '?' : attach}`}</small>
+      <span className="pickerInfoLabel">{label}</span>
+      {onEquip ? (
+        <button className="pickerEquip" onClick={onEquip} type="button">{equipLabel}</button>
+      ) : null}
+      {onRemove ? (
+        <button className="pickerRemove" onClick={onRemove} type="button">
+          <X aria-hidden size={12} />
+          卸下這顆
+        </button>
+      ) : null}
+    </React.Fragment>
   );
+  return <PickerInfo head={head}><SkillText text={info || exCard.senzai_1} /></PickerInfo>;
 }
 
 CrystalInfo.propTypes = {
@@ -118,7 +108,7 @@ export default function CrystalPicker({
         />
       </div>
       {/* Its height is fixed: a panel that grew under the mouse would push the tiles away. */}
-      <section aria-label="結晶說明" aria-live="polite" className="crystalInfo">
+      <section aria-label="結晶說明" aria-live="polite" className="pickerInfo">
         {shown === null ? (
           <p>{coarse ? '點下方的結晶看說明，按「裝上」或拖到隊員身上裝備。' : '點下方的結晶加入這張卡。'}</p>
         ) : (

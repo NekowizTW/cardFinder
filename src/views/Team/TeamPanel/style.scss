@@ -471,14 +471,16 @@
     }
 
     // The name line and one line of the effect; a tap on the effect shows the rest.
-    .crystalInfo {
+    .pickerInfo {
       height: 48px;
     }
 
-    .crystalInfoCard:not(.is-expanded) .crystalInfoText {
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+    .pickerInfoCard:not(.is-expanded) {
+      .pickerInfoText, .pickerInfoLine {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
     }
 
     .swapRow {
@@ -609,17 +611,17 @@
   &.prop-single { --prop-color: #56606a; }
 }
 
-// A fixed slot, so what it shows never moves the tiles. An expanded effect overflows it, laid
-// over the tiles.
-.crystalInfo {
+// A fixed slot, so what it shows never moves the tiles. Its height holds the name line and three
+// lines of effect, which most effects fit in. An expanded effect overflows it, laid over the tiles.
+.pickerInfo {
   position: relative;
   flex: none;
-  height: 76px;
+  height: 84px;
   color: #456;
   font-size: 12px;
   line-height: 1.45;
 
-  > p, .crystalInfoCard {
+  > p, .pickerInfoCard {
     box-sizing: border-box;
     padding: 3px 8px;
     border: 1px solid #e1e6eb;
@@ -633,10 +635,12 @@
   }
 }
 
-.crystalInfoCard {
+.pickerInfoCard {
   position: absolute;
   inset: 0;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 
   &.is-expanded {
@@ -646,7 +650,7 @@
   }
 }
 
-.crystalInfoText {
+.pickerInfoText {
   display: block;
   width: 100%;
   margin-top: 2px;
@@ -659,8 +663,21 @@
   cursor: pointer;
 }
 
-.crystalInfoHead {
+.pickerInfoLine {
+  display: block;
+}
+
+.pickerInfoScroll {
+  flex: 1;
+  min-height: 0;
+  margin-top: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pickerInfoHead {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 4px;
   min-height: 22px;
@@ -683,7 +700,7 @@
   }
 }
 
-.crystalInfoLabel {
+.pickerInfoLabel {
   flex: none;
   margin-left: auto;
   color: #89a;
@@ -707,7 +724,7 @@
   }
 }
 
-.crystalInfoLabel + .pickerEquip {
+.pickerInfoLabel + .pickerEquip {
   margin-left: 0;
 }
 
@@ -1011,34 +1028,6 @@
   .chipMenuOptions button {
     min-width: 36px;
     min-height: 36px;
-  }
-}
-
-.leaderEXCurrent {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid #e1e6eb;
-  border-radius: 4px;
-  background: #fff;
-  color: #456;
-  font-size: 12px;
-
-  img {
-    flex: none;
-    border-radius: 4px;
-  }
-
-  > span {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.4;
-  }
-
-  b {
-    color: #234;
-    font-size: 13px;
   }
 }
 
