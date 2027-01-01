@@ -13,7 +13,6 @@ import {
   MAX_CRYSTALS, NARROW_SCREEN, SenzaiSummandFormat, SLOT_LABELS, SlotDataFormat,
 } from '../utils';
 import './style.scss';
-import './touchDrag';
 
 const TABS = [
   { key: 'detail', label: '詳情' },
@@ -22,6 +21,8 @@ const TABS = [
   { key: 'leaderEX', label: '大結晶' },
 ];
 
+const NOTHING_PLACED = { slot: null, id: null };
+
 const PanelFocusFormat = PropTypes.shape({
   tab: PropTypes.oneOf(TABS.map(({ key }) => key)).isRequired,
   slot: PropTypes.number.isRequired,
@@ -29,7 +30,7 @@ const PanelFocusFormat = PropTypes.shape({
 });
 
 // The panel under the strip. focus says which tab is open, which slot it works on, and for the
-// 結晶 tab which 結晶 it replaces (null adds one). Every pick applies at once as a history step.
+// 結晶 tab which 結晶 it replaces (null adds one). Every change is a history step.
 export default function TeamPanel({
   focus, onFocus, slots, leaderEX, onChangeSlot, onChangeLeaderEX, onSwap, onMoveCrystal,
 }) {
@@ -38,12 +39,13 @@ export default function TeamPanel({
   const headRef = React.useRef(null);
   const [stuck, setStuck] = React.useState(false);
   const narrow = useMediaQuery(NARROW_SCREEN);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
-  // The 結晶 last put on a member, by a tap or a drop, so the 結晶 tab can spell it out.
-  const [placed, setPlaced] = React.useState({ slot: null, id: null });
-
   // On a narrow screen the mini row keeps the room for dragging and the tabs live in a drawer at
   // the bottom, open up to the pinned mini row. Anything that picks a tab opens it.
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  // The 結晶 last put on a member, by a tap or a drop, so the 結晶 tab can spell it out until
+  // another 結晶 is chosen in the mini row.
+  const [placed, setPlaced] = React.useState(NOTHING_PLACED);
+
   React.useEffect(() => {
     const head = headRef.current;
     const observer = new ResizeObserver(() => {
@@ -56,6 +58,7 @@ export default function TeamPanel({
   const focusTo = (next) => {
     onFocus(next);
     if (next.tab !== undefined) setDrawerOpen(true);
+    if (next.crystal !== undefined) setPlaced(NOTHING_PLACED);
   };
 
   // The open drawer and the pinned mini row are the whole screen, as in the game. Opening it adds

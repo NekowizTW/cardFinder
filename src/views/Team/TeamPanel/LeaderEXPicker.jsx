@@ -6,6 +6,7 @@ import PickerGrid from './PickerGrid';
 import { SearchBar, WikiImage } from '../../../components';
 import useGetLeaderExCard from '../../../hooks/useGetLeaderExCard';
 import useGetLeaderExCards from '../../../hooks/useGetLeaderExCards';
+import useMediaQuery from '../../../hooks/useMediaQuery';
 
 // Picks the team's 大結晶; its value is name plus rank, as the team code stores it.
 export default function LeaderEXPicker({ leaderEX, onPick }) {
@@ -18,7 +19,7 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
   const shownId = previewed ?? leaderEX;
   const current = useGetLeaderExCard(shownId);
   const pick = (id, { touch } = {}) => (touch ? setPreview({ id, leaderEX }) : onPick(id));
-  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const coarse = useMediaQuery('(pointer: coarse)');
 
   const items = React.useMemo(
     () => leaderEXCards.flatMap(([, group]) => group).map((leader) => ({
@@ -49,9 +50,12 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
               <span>{current.skill}</span>
             </span>
             {previewed ? (
-              <button className="pickerEquip" onClick={() => onPick(previewed)} type="button">
-                套用
-              </button>
+              <React.Fragment>
+                <span className="crystalInfoLabel">預覽</span>
+                <button className="pickerEquip" onClick={() => onPick(previewed)} type="button">
+                  套用
+                </button>
+              </React.Fragment>
             ) : null}
           </React.Fragment>
         ) : (

@@ -16,5 +16,10 @@ export default function CrystalIcon({ id, size }) {
 
 CrystalIcon.propTypes = {
   id: PropTypes.string.isRequired,
-  size: PropTypes.number.isRequired,
+  size: PropTypes.number,
+};
+
+// Without a size, the stylesheet sizes it.
+CrystalIcon.defaultProps = {
+  size: null,
 };

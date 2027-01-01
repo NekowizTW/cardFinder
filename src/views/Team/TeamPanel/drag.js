@@ -19,7 +19,8 @@ const STRIP_DRAGS = [SLOT_DRAG, CRYSTAL_DRAG, LEADER_EX_DRAG];
 const isInnermost = ({ self, location }) => location.current.dropTargets[0]?.element
   === self.element;
 
-// Whether letting go here takes the dragged card or 結晶 off: over the page, but not the mini row.
+// Whether letting go here takes the dragged card, 結晶 or 大結晶 off: over the page, but not the
+// mini row.
 const isRemoveDrop = (location) => Boolean(location.current.dropTargets[0]?.data.remove);
 
 // A card is dragged by its portrait and dropped on any slot, empty ones included, to swap the two.

@@ -49,7 +49,8 @@ function MiniCrystal({
       title={exCard.name}
       type="button"
     >
-      <CrystalIcon id={id} size={28} />
+      {/* The stylesheet sizes it to fit three across a member. */}
+      <CrystalIcon id={id} />
       {removing ? <RemoveHint /> : null}
     </button>
   );
@@ -94,7 +95,7 @@ MiniAddCrystal.propTypes = {
 };
 
 function MiniSlot({
-  slotData, summand, focus, onFocus, onDrop, onMoveCrystal, onPick,
+  slotData, summand, focus, onFocus, onSwap, onMoveCrystal, onPick,
 }) {
   const { idx, id, exs } = slotData;
   const { card } = useGetCard(id);
@@ -105,7 +106,7 @@ function MiniSlot({
   const {
     slotRef, portraitRef, dragging, removing, over,
   } = useSlotDrag({
-    idx, hasCard, crystalCount: exs.length, onSwap: onDrop, onMoveCrystal, onPick,
+    idx, hasCard, crystalCount: exs.length, onSwap, onMoveCrystal, onPick,
   });
   const isSlot = focus.tab !== 'leaderEX' && focus.slot === idx;
   const crystalTarget = isSlot && focus.tab === 'crystal' ? focus.crystal : undefined;
@@ -137,7 +138,8 @@ function MiniSlot({
         )}
       </button>
       {hasCard ? (
-        <React.Fragment>
+        // A 結晶's take-off hint covers this part only, so the card above shows it stays.
+        <div className="miniBody">
           <div className="miniCrystals">
             {exs.map((exId, i) => (
               <MiniCrystal
@@ -171,7 +173,7 @@ function MiniSlot({
             <dt>C</dt>
             <dd>{costUnknown ? `${stats.cost}+?` : stats.cost}</dd>
           </dl>
-        </React.Fragment>
+        </div>
       ) : null}
     </li>
   );
@@ -184,7 +186,7 @@ MiniSlot.propTypes = {
     tab: PropTypes.string, slot: PropTypes.number, crystal: PropTypes.number,
   }).isRequired,
   onFocus: PropTypes.func.isRequired,
-  onDrop: PropTypes.func.isRequired,
+  onSwap: PropTypes.func.isRequired,
   onMoveCrystal: PropTypes.func.isRequired,
   onPick: PropTypes.func.isRequired,
 };
@@ -233,13 +235,6 @@ export default function MiniStrip({
   const stripRef = React.useRef(null);
   useRemoveOutside(stripRef, { onRemoveCard, onRemoveCrystal, onRemoveLeaderEX });
 
-  // The panel stays on the card that moved, not on the slot it left.
-  const handleDrop = React.useCallback((from, to) => {
-    onSwap(from, to);
-    if (focus.slot === from) onFocus({ slot: to });
-    else if (focus.slot === to) onFocus({ slot: from });
-  }, [focus.slot, onFocus, onSwap]);
-
   return (
     <div ref={stripRef} className="miniStrip">
       <ul>
@@ -247,10 +242,10 @@ export default function MiniStrip({
           <MiniSlot
             key={slotData.idx}
             focus={focus}
-            onDrop={handleDrop}
             onFocus={onFocus}
             onMoveCrystal={onMoveCrystal}
             onPick={onPick}
+            onSwap={onSwap}
             slotData={slotData}
             summand={summand}
           />

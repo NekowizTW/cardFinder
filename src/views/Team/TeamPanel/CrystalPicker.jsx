@@ -8,6 +8,7 @@ import { SearchBar, SkillText } from '../../../components';
 import useGetExCard from '../../../hooks/useGetExCard';
 import useGetExCards from '../../../hooks/useGetExCards';
 import useGetSenzai from '../../../hooks/useGetSenzai';
+import useMediaQuery from '../../../hooks/useMediaQuery';
 import CrystalIcon from '../CrystalIcon';
 
 // The 結晶 in focus, spelled out: the mini row only has room for its icon. A long effect is cut
@@ -51,13 +52,12 @@ function CrystalInfo({
 CrystalInfo.propTypes = {
   id: PropTypes.string.isRequired,
   label: PropTypes.string.isRequired,
-  equipLabel: PropTypes.string,
+  equipLabel: PropTypes.string.isRequired,
   onEquip: PropTypes.func,
   onRemove: PropTypes.func,
 };
 
 CrystalInfo.defaultProps = {
-  equipLabel: '裝上',
   onEquip: undefined,
   onRemove: undefined,
 };
@@ -71,10 +71,17 @@ export default function CrystalPicker({
   const { exCards, search, triggerFilter } = useGetExCards();
   const [inspected, setInspected] = React.useState(null);
   // On touch a tap only shows a 結晶, as the game does; 裝上, or a drag, equips it. A mouse shows
-  // one by hovering, so its click equips at once. Putting any 結晶 on drops the preview.
+  // one by hovering, so its click equips at once. Putting any 結晶 on, or choosing another place
+  // in the mini row, drops the preview.
   const [preview, setPreview] = React.useState(null);
-  const previewed = preview?.slot === slot && preview.placed === placed ? preview.id : null;
-  const pick = (id, { touch } = {}) => (touch ? setPreview({ slot, id, placed }) : onPick(id));
+  const previewed = preview?.slot === slot && preview.target === target
+    && preview.placed === placed ? preview.id : null;
+  const pick = (id, { touch } = {}) => (touch
+    ? setPreview({
+      slot, target, placed, id,
+    })
+    : onPick(id));
+  const coarse = useMediaQuery('(pointer: coarse)');
 
   const items = React.useMemo(
     () => exCards.map((exCard) => ({
@@ -87,16 +94,19 @@ export default function CrystalPicker({
     [exCards, exs, target, previewed],
   );
 
-  // Adding, there is no targeted 結晶, so the panel keeps the one just put on while it is on.
-  let current = target === null ? null : exs[target];
-  if (current === null && placed.slot === slot && exs.includes(placed.id)) current = placed.id;
-  const shown = inspected ?? previewed ?? current;
+  // The one just put on, by a tap or a drop, stays in the panel while it is on; otherwise the
+  // panel shows the 結晶 a pick replaces.
+  const replaced = target === null ? null : exs[target];
+  const justPlaced = placed.slot === slot && exs.includes(placed.id) ? placed.id : null;
+  const looking = inspected ?? previewed;
+  const shown = looking ?? justPlaced ?? replaced;
 
+  // Adding, even a 結晶 the member already has is one more.
+  const isNew = (id) => id !== null && (target === null || id !== replaced);
   let label = '已裝備';
-  if (shown !== current) label = '預覽';
-  else if (target !== null) label = '點下方的結晶替換';
-  const coarse = window.matchMedia('(pointer: coarse)').matches;
-  const equip = shown === previewed && previewed !== current ? () => onPick(previewed) : undefined;
+  if (isNew(looking)) label = '預覽';
+  else if (shown === replaced) label = '點下方的結晶替換';
+  const equip = shown === previewed && isNew(previewed) ? () => onPick(previewed) : undefined;
 
   return (
     <div className="picker">
@@ -119,8 +129,7 @@ export default function CrystalPicker({
             id={shown}
             label={label}
             onEquip={equip}
-            onRemove={target !== null && shown === exs[target]
-              ? () => onRemove(target) : undefined}
+            onRemove={shown === replaced ? () => onRemove(target) : undefined}
           />
         )}
       </section>

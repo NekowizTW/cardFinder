@@ -27,20 +27,20 @@ function useFitPageSize(gridRef) {
       // The stylesheet decides how narrow a tile gets, so read the columns it laid out.
       const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
       const tileHeight = grid.firstElementChild?.offsetHeight || FALLBACK_TILE_HEIGHT;
-      // In the narrow-screen drawer the page is what fits above the drawer's bottom edge, measured
-      // to the pixel: there a row more or less is a third of the picker.
-      const drawer = grid.closest('.teamDrawer');
+      // In the narrow-screen drawer the page is what fits in the drawer's body, measured to the
+      // pixel: there a row more or less is a third of the picker. The body ends above the
+      // drawer's safe-area padding.
+      const body = grid.closest('.teamDrawer .teamPanelBody');
       const gridBox = grid.getBoundingClientRect();
       let room;
       let gap = GAP;
-      if (drawer) {
-        const body = grid.closest('.teamPanelBody');
+      if (body) {
         const pager = grid.nextElementSibling;
         const pagerSpace = pager
           ? pager.getBoundingClientRect().bottom - gridBox.bottom : PAGER_HEIGHT;
         gap = Number.parseFloat(getComputedStyle(grid).rowGap) || GAP;
-        room = drawer.getBoundingClientRect().bottom - gridBox.top - pagerSpace
-          - (body ? Number.parseFloat(getComputedStyle(body).paddingBottom) : 0);
+        room = body.getBoundingClientRect().bottom - gridBox.top - pagerSpace
+          - Number.parseFloat(getComputedStyle(body).paddingBottom);
       } else {
         const panelTop = panel.getBoundingClientRect().top;
         room = window.innerHeight - (gridBox.top - panelTop) - PAGER_HEIGHT;
@@ -49,8 +49,11 @@ function useFitPageSize(gridRef) {
       setSize((prev) => (prev.cols === cols && prev.rows === rows ? prev : { cols, rows }));
     };
     measure();
+    // The drawer's body changes height with the browser's toolbar, and without the window.
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
+    const body = grid.closest('.teamDrawer .teamPanelBody');
+    if (body) observer.observe(body);
     window.addEventListener('resize', measure);
     return () => {
       observer.disconnect();
@@ -66,14 +69,13 @@ function PickerTile({
 }) {
   const { ref, dragging } = usePickDrag(dragKind, id);
   // onPick hears whether a finger tapped, so a picker can show a tile on touch instead of picking
-  // it. A click from the keyboard has no pointer and counts as a mouse.
+  // it. A click from the keyboard has no pointer (detail 0) and counts as a mouse.
   const pointer = React.useRef('mouse');
   const handlePointerDown = (e) => {
     pointer.current = e.pointerType;
   };
-  const handleClick = () => {
-    onPick(id, { touch: pointer.current === 'touch' });
-    pointer.current = 'mouse';
+  const handleClick = (e) => {
+    onPick(id, { touch: e.detail > 0 && pointer.current === 'touch' });
   };
   // A mouse or the keyboard can look at a tile without picking it; a touch cannot.
   const inspect = onInspect && {
