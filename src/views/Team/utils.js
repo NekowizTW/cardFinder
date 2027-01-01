@@ -132,7 +132,8 @@ export function swapSlots({ teamSlot, helperSlot }, a, b) {
 * // }
 */
 export function decode(code) {
-  const reLead = /(L([\u4E00-\u9FFF]+)([・‧][\u4E00-\u9FFF]+)?((A\+?)|(S))\d+)/;
+  // encode writes the 大結晶 first, so its name is whatever comes before the first member.
+  const reLead = /^L(.+?)(?=T\d|H\d|$)/;
   const reTeam = /(T\d+)(M\d+)?(S\d+)?(X)?(B0)?(G)?(E\d+)?(E\d+)?(E\d+)?/gm;
   const reHelp = /(H\d+)(M\d+)?(S\d+)?(E\d+)?(E\d+)?(E\d+)?/;
   const team = {
@@ -149,10 +150,8 @@ export function decode(code) {
   };
 
   // grab leaderEX
-  if (reLead.test(code)) {
-    const [, leaderCode] = reLead.exec(code) || [];
-    if (leaderCode) team.leaderEX = leaderCode.substring(1);
-  }
+  const [, leaderEX] = reLead.exec(code) || [];
+  if (leaderEX) team.leaderEX = leaderEX;
 
   // grab team
   let teamIndex = 0;

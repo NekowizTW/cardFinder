@@ -52,3 +52,19 @@ test('a helper moved into the team gets the member defaults', () => {
   });
   assert.equal(encode({ ...team, ...swapped }), 'T13572T802503M200S8E592H13258');
 });
+
+test('every kind of 大結晶 name survives the round trip', () => {
+  const names = ['大家的艾瑞斯S1', 'GUARDIANSS1', 'U‧艾瑞斯S1', '庫西（自製）A+2', '庫西（自製貫鐵）S6'];
+  names.forEach((leaderEX) => {
+    const code = `L${leaderEX}T13572M200E128H803244`;
+    const team = decode(code);
+    assert.equal(team.leaderEX, leaderEX);
+    assert.equal(team.teamSlot[0].id, '13572');
+    assert.equal(team.helperSlot.id, '803244');
+    assert.equal(encode(team), code);
+  });
+});
+
+test('a code with only a 大結晶 keeps it', () => {
+  assert.equal(decode('LGUARDIANSS1').leaderEX, 'GUARDIANSS1');
+});
