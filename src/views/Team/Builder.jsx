@@ -10,11 +10,11 @@ import useMarkHistoryStep from './teamHistory';
 import TeamPanel from './TeamPanel';
 import TeamShow from './TeamShow';
 import {
-  canEnterLegend, EMPTY_SUMMAND, encode, slotCost,
+  canEnterLegend, EMPTY_SUMMAND, encode, NARROW_SCREEN, slotCost,
 } from './utils';
 import {
-  ClearTeam, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData, SwapTeamSlots,
-  UpdateCalculation,
+  ClearTeam, MoveCrystal, SetHelperMode, SetLeaderEXData, SetLegendMode, SetTeamSlotData,
+  SwapTeamSlots, UpdateCalculation,
 } from '../../actions/teamActions';
 import { CustomSwitch } from '../../components';
 
@@ -84,6 +84,12 @@ export default function Builder({ view, onViewChange }) {
     dispatch(SwapTeamSlots({ a, b }));
   };
 
+  const handleMoveCrystal = (from, to) => {
+    setDismiss(false);
+    markHistoryStep();
+    dispatch(MoveCrystal({ from, to }));
+  };
+
   const handleLegendMode = (checked) => {
     markHistoryStep();
     dispatch(SetLegendMode({ legend: checked }));
@@ -100,8 +106,10 @@ export default function Builder({ view, onViewChange }) {
       return merged;
     });
     // Opening a tab pins the panel, with its mini team row, to the top of the screen, as the
-    // game keeps its team row and picker on one screen.
-    if (next.tab !== undefined && Math.abs(panelRef.current.getBoundingClientRect().top) > 2) {
+    // game keeps its team row and picker on one screen. On a narrow screen the drawer that opens
+    // with the tab does it.
+    if (next.tab !== undefined && !window.matchMedia(NARROW_SCREEN).matches
+      && Math.abs(panelRef.current.getBoundingClientRect().top) > 2) {
       panelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
@@ -229,6 +237,7 @@ export default function Builder({ view, onViewChange }) {
               onChangeLeaderEX={handleChangeLeaderEX}
               onChangeSlot={handleChangeSlotData}
               onFocus={handleFocus}
+              onMoveCrystal={handleMoveCrystal}
               onSwap={handleSwapSlots}
               slots={slots}
             />

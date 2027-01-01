@@ -1,55 +1,66 @@
 import React from 'react';
 
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import PropTypes from 'prop-types';
 
 import PickerGrid from './PickerGrid';
-import { SearchBar } from '../../../components';
+import { SearchBar, SkillText } from '../../../components';
 import useGetExCard from '../../../hooks/useGetExCard';
 import useGetExCards from '../../../hooks/useGetExCards';
+import useGetSenzai from '../../../hooks/useGetSenzai';
 import CrystalIcon from '../CrystalIcon';
 
-export const MAX_CRYSTALS = 3;
-
-function EquippedCrystal({
-  id, target, onTarget, onRemove,
-}) {
+// The 結晶 in focus, spelled out: the mini row only has room for its icon. A long effect is cut
+// to fit; a tap on it lays the whole text over the tiles instead of pushing them down.
+function CrystalInfo({ id, label, onRemove }) {
   const { exCard } = useGetExCard(id);
+  const { info } = useGetSenzai(exCard.senzai_1);
   const attach = Number.parseInt(exCard.attachCost, 10);
+  const [expanded, setExpanded] = React.useState(false);
   return (
-    <li className={target ? 'is-target' : ''}>
-      <button aria-pressed={target} className="equippedMain" onClick={onTarget} type="button">
-        <CrystalIcon id={id} size={22} />
-        <span>{exCard.name}</span>
+    <div className={`crystalInfoCard ${expanded ? 'is-expanded' : ''}`}>
+      <div className="crystalInfoHead">
+        <CrystalIcon id={id} size={20} />
+        <b>{exCard.name}</b>
         <small>{`COST+${Number.isNaN(attach) ? '?' : attach}`}</small>
-      </button>
+        <span className="crystalInfoLabel">{label}</span>
+        {onRemove ? (
+          <button className="pickerRemove" onClick={onRemove} type="button">
+            <X aria-hidden size={12} />
+            卸下這顆
+          </button>
+        ) : null}
+      </div>
       <button
-        aria-label={`卸下${exCard.name}`}
-        className="equippedRemove"
-        onClick={onRemove}
-        title="卸下"
+        aria-expanded={expanded}
+        className="crystalInfoText"
+        onClick={() => setExpanded(!expanded)}
         type="button"
       >
-        <X aria-hidden size={14} />
+        <SkillText text={info || exCard.senzai_1} />
       </button>
-    </li>
+    </div>
   );
 }
 
-EquippedCrystal.propTypes = {
+CrystalInfo.propTypes = {
   id: PropTypes.string.isRequired,
-  target: PropTypes.bool.isRequired,
-  onTarget: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
+  label: PropTypes.string.isRequired,
+  onRemove: PropTypes.func,
 };
 
-// Picks a 結晶 for one slot. The slot's 結晶 sit on top: click one to replace it, × to remove it,
-// or 「新增結晶」 to add. target is the index a pick replaces, or null to add one.
+CrystalInfo.defaultProps = {
+  onRemove: undefined,
+};
+
+// Picks a 結晶 for one slot. The mini row above says which: tap one of its 結晶 to replace it,
+// or a free place to add one. target is the index a pick replaces, or null to add one. A tile
+// can also be dragged onto any member.
 export default function CrystalPicker({
-  exs, target, onPick, onTarget, onRemove,
+  slot, exs, target, placed, onPick, onRemove,
 }) {
   const { exCards, search, triggerFilter } = useGetExCards();
-  const full = target === null && exs.length >= MAX_CRYSTALS;
+  const [inspected, setInspected] = React.useState(null);
 
   const items = React.useMemo(
     () => exCards.map((exCard) => ({
@@ -62,37 +73,17 @@ export default function CrystalPicker({
     [exCards, exs, target],
   );
 
-  let hint = '點下方的結晶加入這張卡。';
-  if (target !== null) hint = `點下方的結晶替換第 ${target + 1} 顆。`;
-  else if (full) hint = '已裝滿 3 顆，點上面的一顆來替換。';
+  // Adding, there is no targeted 結晶, so the panel keeps the one just put on while it is on.
+  let current = target === null ? null : exs[target];
+  if (current === null && placed.slot === slot && exs.includes(placed.id)) current = placed.id;
+  const shown = inspected ?? current;
+
+  let label = '已裝備';
+  if (shown !== current) label = '預覽';
+  else if (target !== null) label = '點下方的結晶替換';
 
   return (
     <div className="picker">
-      <ul className="equippedCrystals">
-        {exs.map((exId, i) => (
-          <EquippedCrystal
-            // eslint-disable-next-line react/no-array-index-key
-            key={`${exId}-${i}`}
-            id={exId}
-            onRemove={() => onRemove(i)}
-            onTarget={() => onTarget(i)}
-            target={target === i}
-          />
-        ))}
-        {exs.length < MAX_CRYSTALS ? (
-          <li className={target === null ? 'is-target' : ''}>
-            <button
-              aria-pressed={target === null}
-              className="equippedMain"
-              onClick={() => onTarget(null)}
-              type="button"
-            >
-              <Plus aria-hidden size={16} />
-              <span>新增結晶</span>
-            </button>
-          </li>
-        ) : null}
-      </ul>
       <div className="pickerToolbar pure-form">
         <SearchBar
           onSearch={triggerFilter}
@@ -100,19 +91,39 @@ export default function CrystalPicker({
           style={{ flexGrow: 1 }}
         />
       </div>
-      <p className="pickerTarget">{hint}</p>
-      {full ? null : (
-        <PickerGrid key={search} emptyText="沒有符合的結晶。" items={items} onPick={onPick} />
-      )}
+      {/* Its height is fixed: a panel that grew under the mouse would push the tiles away. */}
+      <section aria-label="結晶說明" aria-live="polite" className="crystalInfo">
+        {shown === null ? (
+          <p>點下方的結晶加入這張卡。</p>
+        ) : (
+          // Keyed by 結晶, so another one starts folded.
+          <CrystalInfo
+            key={shown}
+            id={shown}
+            label={label}
+            onRemove={target !== null && shown === exs[target]
+              ? () => onRemove(target) : undefined}
+          />
+        )}
+      </section>
+      <PickerGrid
+        key={search}
+        dragKind="crystal"
+        emptyText="沒有符合的結晶。"
+        items={items}
+        onInspect={setInspected}
+        onPick={onPick}
+      />
     </div>
   );
 }
 
 CrystalPicker.propTypes = {
+  slot: PropTypes.number.isRequired,
   exs: PropTypes.arrayOf(PropTypes.string).isRequired,
   target: PropTypes.number,
+  placed: PropTypes.shape({ slot: PropTypes.number, id: PropTypes.string }).isRequired,
   onPick: PropTypes.func.isRequired,
-  onTarget: PropTypes.func.isRequired,
   onRemove: PropTypes.func.isRequired,
 };
 

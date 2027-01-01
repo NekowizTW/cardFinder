@@ -9,7 +9,10 @@ import { WikiImage } from '../../../components';
 const GAP = 6;
 const FALLBACK_TILE_HEIGHT = 96;
 const PAGER_HEIGHT = 40;
-const MIN_ROWS = 2;
+const MIN_ROWS = 1;
+const SWIPE_DISTANCE = 48;
+// A swipe that ends on a tile can still make the browser click it.
+const SWIPE_CLICK_GUARD_MS = 400;
 
 // Like the game's picker, a page holds what fits on screen under the pinned team row, so the
 // page never grows past the screen; more results are a page turn away instead of a scroll.
@@ -24,13 +27,25 @@ function useFitPageSize(gridRef) {
       // The stylesheet decides how narrow a tile gets, so read the columns it laid out.
       const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
       const tileHeight = grid.firstElementChild?.offsetHeight || FALLBACK_TILE_HEIGHT;
-      // In the narrow-screen drawer the page is what fits above the drawer's bottom edge.
+      // In the narrow-screen drawer the page is what fits above the drawer's bottom edge, measured
+      // to the pixel: there a row more or less is a third of the picker.
       const drawer = grid.closest('.teamDrawer');
-      const { top } = grid.getBoundingClientRect();
-      const room = drawer
-        ? drawer.getBoundingClientRect().bottom - top - PAGER_HEIGHT - GAP * 2
-        : window.innerHeight - (top - panel.getBoundingClientRect().top) - PAGER_HEIGHT;
-      const rows = Math.max(MIN_ROWS, Math.floor((room + GAP) / (tileHeight + GAP)));
+      const gridBox = grid.getBoundingClientRect();
+      let room;
+      let gap = GAP;
+      if (drawer) {
+        const body = grid.closest('.teamPanelBody');
+        const pager = grid.nextElementSibling;
+        const pagerSpace = pager
+          ? pager.getBoundingClientRect().bottom - gridBox.bottom : PAGER_HEIGHT;
+        gap = Number.parseFloat(getComputedStyle(grid).rowGap) || GAP;
+        room = drawer.getBoundingClientRect().bottom - gridBox.top - pagerSpace
+          - (body ? Number.parseFloat(getComputedStyle(body).paddingBottom) : 0);
+      } else {
+        const panelTop = panel.getBoundingClientRect().top;
+        room = window.innerHeight - (gridBox.top - panelTop) - PAGER_HEIGHT;
+      }
+      const rows = Math.max(MIN_ROWS, Math.floor((room + gap) / (tileHeight + gap)));
       setSize((prev) => (prev.cols === cols && prev.rows === rows ? prev : { cols, rows }));
     };
     measure();
@@ -71,7 +86,8 @@ function PickerTile({
       type="button"
       {...inspect}
     >
-      <WikiImage filename={filename} height={56} width={56} />
+      {/* The stylesheet sizes it, smaller on a narrow screen. */}
+      <WikiImage filename={filename} height={null} width={null} />
       <span className="pickerNo">{no}</span>
       <span className="pickerName">{name}</span>
     </button>
@@ -100,6 +116,40 @@ PickerTile.defaultProps = {
   onInspect: undefined,
 };
 
+// A sideways swipe over the tiles turns the page, as in the game. A long press drags a tile
+// instead, so a gesture that became a drag never counts.
+function useSwipePage(onTurn) {
+  const start = React.useRef(null);
+  const swipedAt = React.useRef(0);
+  return {
+    onPointerDown: (e) => {
+      start.current = e.pointerType === 'mouse'
+        ? null : { x: e.clientX, y: e.clientY, id: e.pointerId };
+    },
+    onPointerUp: (e) => {
+      const from = start.current;
+      start.current = null;
+      if (from?.id !== e.pointerId) return;
+      const dx = e.clientX - from.x;
+      const dy = e.clientY - from.y;
+      if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      swipedAt.current = Date.now();
+      onTurn(dx < 0 ? 1 : -1);
+    },
+    onPointerCancel: () => {
+      start.current = null;
+    },
+    onDragStart: () => {
+      start.current = null;
+    },
+    onClickCapture: (e) => {
+      if (Date.now() - swipedAt.current > SWIPE_CLICK_GUARD_MS) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+  };
+}
+
 // A grid of search results, one screen per page. Remount it (change its key) when the search
 // changes, so it starts over at the first page. With a dragKind, a tile can also be dragged onto
 // a member in the mini row.
@@ -112,10 +162,13 @@ export default function PickerGrid({
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
   const page = Math.min(pageNum, pageCount - 1);
   const sliced = items.slice(pageSize * page, pageSize * (page + 1));
+  const swipe = useSwipePage((step) => {
+    setPageNum(Math.max(0, Math.min(page + step, pageCount - 1)));
+  });
 
   return (
     <React.Fragment>
-      <ul ref={gridRef} className="pickerGrid">
+      <ul ref={gridRef} className="pickerGrid" {...swipe}>
         {sliced.map(({ key, ...item }) => (
           <li key={key}>
             <PickerTile
