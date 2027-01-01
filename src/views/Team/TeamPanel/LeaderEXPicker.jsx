@@ -13,11 +13,12 @@ import useMediaQuery from '../../../hooks/useMediaQuery';
 export default function LeaderEXPicker({ leaderEX, onPick }) {
   const [search, setSearch] = React.useState('');
   const { leaderEXCards, triggerFilter } = useGetLeaderExCards();
+  const [inspected, setInspected] = React.useState(null);
   // On touch a tap only shows a 大結晶, as the game does; 套用, or a drag, applies it. A mouse
-  // click applies at once. Applying any 大結晶 drops the preview.
+  // shows one by hovering, so its click applies at once. Applying any 大結晶 drops the preview.
   const [preview, setPreview] = React.useState(null);
   const previewed = preview?.leaderEX === leaderEX && preview.id !== leaderEX ? preview.id : null;
-  const shownId = previewed ?? leaderEX;
+  const shownId = inspected ?? previewed ?? leaderEX;
   const current = useGetLeaderExCard(shownId);
   const pick = (id, { touch } = {}) => (touch ? setPreview({ id, leaderEX }) : onPick(id));
   const coarse = useMediaQuery('(pointer: coarse)');
@@ -28,7 +29,6 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
       filename: leader.small_filename,
       no: leader.rank,
       name: leader.name,
-      title: `${leader.name} ${leader.rank}\n${leader.condition}\n${leader.skill}`,
       selected: `${leader.name}${leader.rank}` === (previewed ?? leaderEX),
     })),
     [leaderEX, leaderEXCards, previewed],
@@ -49,8 +49,8 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
               <React.Fragment>
                 <WikiImage filename={current.small_filename} height={20} width={20} />
                 <b>{`${current.name} ${current.rank}`}</b>
-                <span className="pickerInfoLabel">{previewed ? '預覽' : '已套用'}</span>
-                {previewed ? (
+                <span className="pickerInfoLabel">{shownId === leaderEX ? '已套用' : '預覽'}</span>
+                {shownId === previewed ? (
                   <button className="pickerEquip" onClick={() => onPick(previewed)} type="button">
                     套用
                   </button>
@@ -65,7 +65,7 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
           <p>
             {coarse
               ? '尚未選擇大結晶。點下方的大結晶看條件和效果，按「套用」或拖到大結晶列套用。'
-              : '尚未選擇大結晶。點下方的大結晶就會套用並在這裡顯示條件和效果。'}
+              : '尚未選擇大結晶。點下方的大結晶套用。'}
           </p>
         )}
       </section>
@@ -89,6 +89,7 @@ export default function LeaderEXPicker({ leaderEX, onPick }) {
         dragKind="leaderEX"
         emptyText="沒有符合的大結晶。"
         items={items}
+        onInspect={setInspected}
         onPick={pick}
       />
     </div>
