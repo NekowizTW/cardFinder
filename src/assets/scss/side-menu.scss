@@ -210,9 +210,9 @@ small screens.
 /* -- Responsive Styles (Media Queries) ------------------------------------- */
 
 /*
-Hides the menu at `48em`, but modify this based on your app's needs.
+Hides the menu below `64em`: with the 150px menu open, narrower windows squeeze the team editor.
 */
-@media (min-width: 48em) {
+@media (min-width: 64em) {
 
     .header,
     .content {
@@ -239,7 +239,7 @@ Hides the menu at `48em`, but modify this based on your app's needs.
     }
 }
 
-@media (max-width: 48em) {
+@media (max-width: 63.99em) {
     /* Only apply this when the window is small. Otherwise, the following
     case results in extra padding on the left:
         * Make the window small.

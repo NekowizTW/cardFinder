@@ -133,10 +133,10 @@
   background: #fafbfc;
   box-shadow: 0 2px 4px rgba(0, 0, 0, .06);
 
-  // Below 48em the site's menu button sits fixed in the top-left corner, 44px tall. The head
+  // Below 64em the site's menu button sits fixed in the top-left corner, 44px tall. The head
   // sticks just under it, so the mini row keeps its full width; once stuck, a band of page
   // colour hides what scrolls past above it.
-  @media screen and (max-width: 47.99em) {
+  @media screen and (max-width: 63.99em) {
     top: 44px;
 
     &.is-stuck {
@@ -738,4 +738,11 @@
   background: #fff6cc;
   color: #7a5b00;
   font-size: 12px;
+}
+
+// Below 64em the menu button covers the top 44px, so a panel scrolled into view stops under it.
+@media screen and (max-width: 63.99em) {
+  .teamPanelAnchor {
+    scroll-margin-top: 44px;
+  }
 }

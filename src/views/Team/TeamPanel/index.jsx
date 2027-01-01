@@ -33,7 +33,7 @@ export default function TeamPanel({
   const [stuck, setStuck] = React.useState(false);
 
   // The head is stuck once the marker before it has scrolled past the line the head sticks to
-  // (under the phone menu button, 44px down). Only then does it cover what scrolls above it;
+  // (under the folded menu's button, 44px down). Only then does it cover what scrolls above it;
   // before that, the line above it (隊伍總 COST) must stay visible.
   React.useEffect(() => {
     const observer = new IntersectionObserver(
